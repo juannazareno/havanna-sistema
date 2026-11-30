@@ -701,7 +701,7 @@ function ledger(m){
     const c=x.concepto||x.proveedor||'';
     if(x.tipo==='pase'){L.push({fecha:x.fecha,cuenta:x.cuenta,monto:-n(x.monto),concepto:'Pase a la caja de '+mesNom(x.mesDestino)+(x.concepto?' · '+x.concepto:''),tipo:'pase',ref:x.id});return}
     if(x.tipo==='pase_in'){L.push({fecha:x.fecha,cuenta:x.cuenta,monto:n(x.monto),concepto:'Pase desde la caja de '+mesNom(x.origen)+(x.concepto?' · '+x.concepto:''),tipo:'pase',ref:x.id});return}
-    if(x.tipo==='aporte'){L.push({fecha:x.fecha,cuenta:x.cuenta,monto:n(x.monto),concepto:'Aporte de los dueños (caja de ahorro)'+(x.concepto?' · '+x.concepto:''),tipo:'aporte',ref:x.id});return}
+    if(x.tipo==='aporte'){L.push({fecha:x.fecha,cuenta:x.cuenta,monto:n(x.monto),concepto:(x.origen==='afuera'?'Plata agregada a la caja (no estaba en el sistema)':'Aporte de los dueños (caja de ahorro)')+(x.concepto?' · '+x.concepto:''),tipo:'aporte',ref:x.id});return}
     if(x.tipo==='transfer'){L.push({fecha:x.fecha,cuenta:x.cuenta,monto:-n(x.monto),concepto:'Transferencia a '+cuentaNom(x.destino),tipo:'transfer',ref:x.id});L.push({fecha:x.fecha,cuenta:x.destino,monto:n(x.monto),concepto:'Transferencia desde '+cuentaNom(x.cuenta),tipo:'transfer',ref:x.id})}
     else if(x.tipo==='arendir')L.push({fecha:x.fecha,cuenta:x.cuenta,monto:-n(x.monto),concepto:'Caja de mantenimiento (a rendir)',tipo:'arendir',ref:x.id});
     else if(x.tipo==='ingreso')L.push({fecha:x.fecha,cuenta:x.cuenta,monto:n(x.monto),concepto:'Ingreso: '+c,tipo:'ingreso',ref:x.id});
@@ -4708,7 +4708,7 @@ function admCajas(){
     ${repartoHTML(m,'efectivo',true)}
     ${activo&&(s.efectivo||0)<=-1?`<div class="al bad" style="margin-top:12px">El efectivo de ${mesNom(m)} da negativo (${money(s.efectivo)}): se pagó más de lo que entró en esta caja. Registrá de dónde salió esa plata: un <b>pase desde la caja de otro mes</b> o un <b>aporte desde la caja de ahorro</b> (en Gastos y movimientos).</div>`:''}
     ${conteoViejo(m,'efectivo')?'<div class="al w" style="margin-top:12px">Hubo movimientos en el efectivo después del último conteo. Volvé a contar para que la diferencia sea real.</div>':''}
-    <div class="row" style="margin-top:12px">${activo?`<button class="btn sm y" onclick="contarBilletes()">${ico('plata',15)} Contar billetes de ${mesNom(m)}</button>${D.rtEf[m]?` <button class="btn sm o" onclick="sepPlata('${m}')">💵 Separar plata</button>`:''}`:''}</div></div>
+    <div class="row" style="margin-top:12px">${activo?`<button class="btn sm y" onclick="contarBilletes()">${ico('plata',15)} Contar billetes de ${mesNom(m)}</button> <button class="btn sm o" onclick="gfNuevo({tipo:'aporte',origen:'afuera',cuenta:'efectivo',mes:'${m}',concepto:'Cambio guardado'})">➕ Agregar plata a la caja</button>${D.rtEf[m]?` <button class="btn sm o" onclick="sepPlata('${m}')">💵 Separar plata</button>`:''}`:''}</div></div>
   ${bancos}
   <h4 style="font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;margin:20px 0 10px">Cajas informativas (no se puede pagar desde acá)</h4>
   <div class="grid g4">
@@ -4721,7 +4721,7 @@ function admCajas(){
 
 /* gastos y movimientos */
 let GF=null;
-const TIPOS=[{id:'gasto',n:'Gasto'},{id:'anticipo',n:'Anticipo de sueldo'},{id:'prestamo_dado',n:'Préstamo a otro negocio'},{id:'prestamo_recibido',n:'Préstamo recibido de otro negocio'},{id:'transfer',n:'Transferencia entre cuentas / depósito'},{id:'pase',n:'Pase de plata entre meses'},{id:'aporte',n:'Aporte desde la caja de ahorro de los dueños'},{id:'ingreso',n:'Otro ingreso'},{id:'ganancia',n:'Ganancia anticipada / gasto personal de dueños'}];
+const TIPOS=[{id:'gasto',n:'Gasto'},{id:'anticipo',n:'Anticipo de sueldo'},{id:'prestamo_dado',n:'Préstamo a otro negocio'},{id:'prestamo_recibido',n:'Préstamo recibido de otro negocio'},{id:'transfer',n:'Transferencia entre cuentas / depósito'},{id:'pase',n:'Pase de plata entre meses'},{id:'aporte',n:'Aporte de los dueños / agregar plata a la caja'},{id:'ingreso',n:'Otro ingreso'},{id:'ganancia',n:'Ganancia anticipada / gasto personal de dueños'}];
 function nuevoGF(extra){const ab=mesesAbiertos();extra=Object.fromEntries(Object.entries(extra||{}).filter(([k,v])=>v!==undefined));return Object.assign({tipo:'gasto',mes:ab.includes(SEL.mes)?SEL.mes:(ab[ab.length-1]||mesDe(hoy())),fecha:hoy(),cuenta:'efectivo',destino:ADM.cuentas[0]?ADM.cuentas[0].id:'',proveedor:'',concepto:'',categoria:ADM.categorias[0],sucursal:'general',monto:'',fijoId:'',factura:false,foto:null,empId:'',negocio:ADM.negocios[0]||''},extra)}
 function gastoFormHTML(){
   const g=GF,ab=mesesAbiertos();
@@ -4754,7 +4754,8 @@ function gastoFormHTML(){
     const otros=ab.filter(x=>x!==g.mes);if(!otros.includes(g.mesDestino))g.mesDestino=otros[0]||'';if(!g.destino)g.destino=g.cuenta;
     h+=`${desde}<div class="fld"><label class="f">Entra a la caja de</label>${otros.length?sel('mesDestino',otros.map(m=>({id:m,n:mesNom(m)}))):'<div class="al w">Hace falta otro mes abierto.</div>'}</div><div class="fld"><label class="f">Cuenta donde entra</label>${sel('destino',ctas)}</div><div class="fld"><label class="f">Detalle</label>${txt('concepto','Ej.: sueldos de septiembre pagados con plata de octubre')}</div></div><div class="al i" style="margin-top:4px">Mueve plata de la caja de un mes a la de otro, sin tocar la ganancia de ninguno. Usalo cuando se paga algo de un mes con plata de otro, o cuando se junta el efectivo de dos meses.</div><div>`;
   }else if(g.tipo==='aporte'){
-    h+=`${desde.replace('Sale de','Entra a')}<div class="fld"><label class="f">Detalle</label>${txt('concepto','Ej.: los dueños ponen plata para pagar proveedores')}</div></div><div class="al i" style="margin-top:4px">Sale de la caja de ahorro de los dueños (misma cuenta) y entra a la caja del mes. No es ganancia: al cerrar el mes vuelve a la caja de ahorro.</div><div>`;
+    const af=g.origen==='afuera';
+    h+=`<div class="fld"><label class="f">De dónde sale la plata</label>${sel('origen',[{id:'ahorro',n:'De la caja de ahorro de los dueños'},{id:'afuera',n:'Plata guardada que no estaba en el sistema (ej.: cambio)'}],'renderGF()')}</div>${desde.replace('Sale de','Entra a')}<div class="fld"><label class="f">Detalle</label>${txt('concepto',af?'Ej.: cambio guardado en Administración':'Ej.: los dueños ponen plata para pagar proveedores')}</div></div><div class="al i" style="margin-top:4px">${af?'Suma la plata a la caja del mes. No es venta ni ganancia y no se descuenta de ningún lado. Al cerrar el mes pasa a la caja de ahorro de los dueños junto con el resto.':'Sale de la caja de ahorro de los dueños (misma cuenta) y entra a la caja del mes. No es ganancia: al cerrar el mes vuelve a la caja de ahorro.'}</div><div>`;
   }else if(g.tipo==='ingreso'){
     h+=`${desde}<div class="fld"><label class="f">Concepto</label>${txt('concepto')}</div>`;
   }else if(g.tipo==='ganancia'){
@@ -4792,7 +4793,8 @@ async function gfGuardar(){
       if(x.tipo==='pase'){x.mesDestino=g.mesDestino;x.destino=g.destino;x.pctDeb=0;await DB.set('mov:'+x.mes+':'+x.id,x);
         for(const [mo,arr] of Object.entries(D.mov)){const t=(arr||[]).find(y=>y.par===x.id);if(t){await DB.del('mov:'+mo+':'+t.id);D.mov[mo]=arr.filter(y=>y!==t)}}
         const tw={id:x.id+'-in',tipo:'pase_in',par:x.id,origen:x.mes,mes:x.mesDestino,fecha:x.fecha,cuenta:x.destino,monto:x.monto,concepto:x.concepto,proveedor:'Pase desde '+mesNom(x.mes),pctDeb:0,factura:true,ts:new Date().toISOString()};await DB.set('mov:'+tw.mes+':'+tw.id,tw);await loadMonth(tw.mes);D.mov[tw.mes]=(D.mov[tw.mes]||[]).filter(y=>y.id!==tw.id);D.mov[tw.mes].push(tw)}
-      if(x.tipo==='aporte'){x.pctDeb=0;await DB.set('mov:'+x.mes+':'+x.id,x);const old=D.aho.find(a=>a.movId===x.id);const a={id:old?old.id:uid(),movId:x.id,cuenta:x.cuenta,tipo:'egreso',monto:x.monto,fecha:x.fecha,concepto:`Aporte a la caja de ${mesNom(x.mes)}${x.concepto?' · '+x.concepto:''}`,por:S.nombre,ts:new Date().toISOString()};await DB.set('aho:'+a.id,a);D.aho=D.aho.filter(y=>y.id!==a.id);D.aho.unshift(a)}
+      if(x.tipo==='aporte'&&g.origen==='afuera'){x.pctDeb=0;x.origen='afuera';await DB.set('mov:'+x.mes+':'+x.id,x);const old=D.aho.find(a=>a.movId===x.id);if(old){await DB.del('aho:'+old.id);D.aho=D.aho.filter(y=>y!==old)}}
+      else if(x.tipo==='aporte'){x.pctDeb=0;await DB.set('mov:'+x.mes+':'+x.id,x);const old=D.aho.find(a=>a.movId===x.id);const a={id:old?old.id:uid(),movId:x.id,cuenta:x.cuenta,tipo:'egreso',monto:x.monto,fecha:x.fecha,concepto:`Aporte a la caja de ${mesNom(x.mes)}${x.concepto?' · '+x.concepto:''}`,por:S.nombre,ts:new Date().toISOString()};await DB.set('aho:'+a.id,a);D.aho=D.aho.filter(y=>y.id!==a.id);D.aho.unshift(a)}
       if(x.tipo==='gasto'&&g.lfin&&x.empId&&!g.id){const LF=D.lfin.find(f=>f.id===g.lfin);if(LF){x.lfin=LF.id;await DB.set('mov:'+x.mes+':'+x.id,x);LF.parc=[...(LF.parc||[]),{movId:x.id,mes:x.mes,cuenta:x.cuenta,fecha:x.fecha,monto:n(x.monto)}];if(lfinFalta(LF)<1)LF.estado='pagada';await DB.set('lfin:'+LF.id,LF)}}
       if(x.vdId&&g.id)await vdMovSync(x);
       if(x.tipo==='gasto'&&g.chqId&&!g.id){x.chqId=g.chqId;await DB.set('mov:'+x.mes+':'+x.id,x);await chqDebitoOk(x)}
@@ -5855,7 +5857,7 @@ function ownReporte(){
     <tr><td>− Vouchers sin cobrar</td><td class="r num">${money(X.vPend)}</td></tr>
     ${R.retiroMerc?`<tr><td>− Retirado en mercadería por los socios (a costo)<div class="xs mut">${Object.entries(R.consInt.socios).map(([k,v])=>esc(k)+' '+money(v.costo)).join(' · ')}</div></td><td class="r num">${money(R.retiroMerc)}</td></tr>`:''}
     ${Math.abs(X.preFlow)>=1?`<tr><td>${X.preFlow<0?'− Préstamos: salió plata de las cajas (préstamos dados sin volver a este mes)':'+ Préstamos: entró plata a las cajas que no es ganancia'}</td><td class="r num">${money(Math.abs(X.preFlow))}</td></tr>`:''}
-    ${Math.abs(X.aportes)>=1?`<tr><td>+ Aportes de los dueños desde la caja de ahorro</td><td class="r num">${money(X.aportes)}</td></tr>`:''}
+    ${Math.abs(X.aportes)>=1?`<tr><td>+ Aportes de los dueños y plata agregada a la caja</td><td class="r num">${money(X.aportes)}</td></tr>`:''}
     ${Math.abs(X.pases)>=1?`<tr><td>${X.pases<0?'− Pasado a la caja de otro mes':'+ Recibido de la caja de otro mes'}</td><td class="r num">${money(Math.abs(X.pases))}</td></tr>`:''}
     ${Math.abs(X.mant||0)>=1?`<tr><td>${X.mant>0?'+ Caja de mantenimiento entregada y todavía no rendida':'− Gastos de mantenimiento rendidos de cajas de otros meses'}</td><td class="r num">${money(Math.abs(X.mant))}</td></tr>`:''}
     ${vdConcFilas(X.m)}
@@ -6280,5 +6282,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-11-27a -->
+<!-- version 2026-11-30a -->
 </html>
