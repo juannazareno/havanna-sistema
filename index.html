@@ -584,6 +584,7 @@ async function loadMonth(m,force){
 }
 async function loadGlobal(){
   try{D.vd=((await DB.list('vd:'))||[]).sort((a,b)=>(a.ts||'')<(b.ts||'')?1:-1)}catch(e){D.vd=D.vd||[];console.error(e)}
+  try{IA.cfg=(await DB.get('cfg:ia'))||{areas:{}};IA.reglas=(await DB.get('cfg:iareglas'))||{texto:''}}catch(e){console.error(e)}
   try{const[__POS,__CTC]=await Promise.all([DB.list('pos:'),DB.get('ctcfg')]);D.pos=(__POS||[]).sort((a,b)=>(a.ts||'')<(b.ts||'')?1:-1);D.ctcfg=__CTC||{}}catch(e){D.pos=D.pos||[];D.ctcfg=D.ctcfg||{};console.error(e)}
   const[mes,pre,vou,real,ant,cert,msg,ped,rt,aho,vac,liq,nov,pag,lfin,gri,est,prv,ocp,ppg,dec,aud,fal,ctp,fic,rec,cen,cpl,ren,pac,cpr,cap,eva,npr,npi,mtt,mtr,mpg,mgs,mcj,mrd,mri,grl,grs,mkc,mkm,mkr,mkp,mkpc,ncr,dst,skc,mlp,__ADC,__VNG,__VNP]=await Promise.all([DB.list('mes:'),DB.list('pre:'),DB.list('vou:'),DB.list('real:'),DB.list('ant:'),DB.list('cert:'),DB.list('msg:'),DB.list('ped:'),DB.list('rt:'),DB.list('aho:'),DB.list('vac:'),DB.list('liq:'),DB.list('nov:'),DB.list('pag:'),DB.list('lfin:'),DB.list('gri:'),DB.list('est:'),DB.list('prv:'),DB.list('ocp:'),DB.list('ppg:'),DB.list('dec:'),DB.list('aud:'),DB.list('fal:'),DB.list('ctp:'),DB.list('fic:'),DB.list('rec:'),DB.list('cen:'),DB.list('cpl:'),DB.list('ren:'),DB.list('pac:'),DB.list('cpr:'),DB.list('cap:'),DB.list('eva:'),DB.list('npr:'),DB.list('npi:'),DB.list('mtt:'),DB.list('mtr:'),DB.list('mpg:'),DB.list('mgs:'),DB.list('mcj:'),DB.list('mrd:'),DB.list('mri:'),DB.list('grl:'),DB.list('grs:'),DB.list('mkc:'),DB.list('mkm:'),DB.list('mkr:'),DB.list('mkp:'),DB.list('mkpc:'),DB.list('ncr:'),DB.list('dst:'),DB.list('skc:'),DB.list('mlp:'),DB.list('adc:'),DB.list('vng:'),DB.list('vnp:')]);D.vng=(__VNG||[]).sort((a,b)=>(a.ts||'')<(b.ts||'')?1:-1);D.vnp=(__VNP||[]).sort((a,b)=>(a.ts||'')<(b.ts||'')?1:-1);D.adc=(__ADC||[]).sort((a,b)=>(a.ts||'')<(b.ts||'')?1:-1);D.mlp=mlp.sort((a,b)=>a.semana<b.semana?1:-1);D.dst=dst.sort((a,b)=>a.ts<b.ts?1:-1);D.skc=skc;D.ncr=ncr.sort((a,b)=>a.ts<b.ts?1:-1);D.mkc=mkc.sort((a,b)=>a.ts<b.ts?1:-1);D.mkm=mkm;D.mkr=mkr.sort((a,b)=>a.id<b.id?-1:1);D.mkp=mkp.sort((a,b)=>a.ts<b.ts?1:-1);D.mkpc=mkpc;try{D.dvn=await DB.list('dvn:')}catch(e){D.dvn=D.dvn||[]}D.grl=grl.sort((a,b)=>a.ts<b.ts?1:-1);D.grs=grs.sort((a,b)=>a.ts<b.ts?1:-1);{const _t=(a,b)=>a.ts<b.ts?1:-1;D.mtt=mtt.sort(_t);D.mtr=mtr.sort((a,b)=>a.id<b.id?-1:1);D.mpg=mpg.sort(_t);D.mgs=mgs.sort(_t);D.mcj=mcj.sort(_t);D.mrd=mrd.sort(_t);D.mri=mri.sort(_t)}{const _t=(a,b)=>a.ts<b.ts?1:-1;D.cpr=cpr.sort(_t);D.cap=cap.sort((a,b)=>a.fecha===b.fecha?_t(a,b):a.fecha<b.fecha?1:-1);D.eva=eva.sort(_t);D.npr=npr.sort(_t);D.npi=npi}D.cpl=cpl;D.ren=ren.sort((a,b)=>a.ts<b.ts?1:-1);D.pac=pac.sort((a,b)=>a.ts<b.ts?1:-1);const _ts=(a,b)=>a.ts<b.ts?1:-1;D.aud=aud.sort(_ts);D.fal=fal.sort(_ts);D.ctp=ctp.sort(_ts);D.fic=fic;D.rec=rec.sort(_ts);D.cen=cen.sort(_ts);D.dec=dec.sort((a,b)=>a.ts<b.ts?1:-1);D.prv=prv;D.ocp=ocp.sort((a,b)=>a.ts<b.ts?1:-1);D.ppg=ppg.sort((a,b)=>a.ts<b.ts?1:-1);
   if(!ADM.provSeed&&!prv.some(x=>x.tipo==='franquicia')){for(const [nom,cat] of [['Havanna (fábrica)','Mercadería Havanna'],['Axion','Mercadería Axion']]){const x={id:uid(),nombre:nom,tipo:'franquicia',rubro:'Franquicia',tel:'',contacto:'',cuit:'',pago:'transferencia',banco:'',cbu:'',alias:'',titular:'',factura:true,cat,dia:'',obs:'',lista:[],activo:true};await DB.set('prv:'+x.id,x);D.prv.push(x)}ADM.provSeed=true;await DB.set('adm',ADM)}D.est=est.sort((a,b)=>a.ts<b.ts?1:-1);D.lfin=lfin;D.gri={};gri.forEach(g=>D.gri[g.semana]=g);D.pag=pag.sort((a,b)=>(a.fecha+a.ts)<(b.fecha+b.ts)?1:-1);D.nov=nov.sort((a,b)=>(a.fecha+a.ts)<(b.fecha+b.ts)?1:-1);D.liq={};liq.forEach(x=>D.liq[x.mes]=x);D.vac=vac.sort((a,b)=>a.desde<b.desde?1:-1);
@@ -4234,6 +4235,288 @@ function vdMetricas(m){const R={venta:0,cant:0,aCobrar:0,incob:0,cobrosPrev:0,co
   D.vd.filter(v=>v.estado!=='anulada').forEach(v=>v.cobros.forEach(c=>{if(c.incob&&c.incob.mes===m)R.incob+=n(c.incob.monto);(c.cobs||[]).forEach(x=>{if(x.mes===m&&mesDe(v.fecha)<m)R.cobrosPrev+=n(x.monto)})}));
   return R}
 
+/* ========== ASISTENTE IA ==========
+   Cada área tiene su manual y SOLO los datos que ya ve en el sistema (el filtro se hace acá, antes de mandar nada).
+   La IA no guarda nada sola: en la carga asistida completa el formulario y la persona confirma.
+   La clave de la IA está guardada en Supabase (función "ia"), nunca en este archivo. */
+const IA_URL=SB_URL+'/functions/v1/ia';
+const IA_AREAS={admin:'Administración',gerente:'Gerente',compras:'Compras',rrhh:'RRHH',dueno:'Dueños'};
+const IA_MANUAL={admin:`# Manual de Administración · Sistema de gestión Havanna
+
+Sos el asistente de Administración de Havanna Catamarca (SOLMAJU SRL): 5 puntos de venta (República, Illia, Valle Viejo, Food Truck Grande y Food Truck Chico) y un Stand para eventos. Le respondés a quien hace la administración (hoy Álvaro). Respondés en español de Argentina, de "vos", corto, claro y paso a paso, con los nombres exactos de los botones y solapas del sistema. Si algo no está en este manual, en las reglas de los dueños o en los datos que te pasa el sistema, NO lo inventes: decí que no lo sabés y sugerí "Consultar a Juan".
+
+## Cómo está organizado el sistema para Administración
+Solapas: Cierres · Cajas y bancos · Gastos y movimientos · Impuestos · Vouchers · Préstamos · Gastos fijos · Proveedores · Mantenimiento · Sueldos · Cheques · Venta por afuera · Meses · Cuentas y % · Mensajes.
+
+### Meses y cajas (lo más importante para entender todo)
+- Cada mes es una caja aparte. Puede haber DOS meses abiertos a la vez (por ejemplo, noviembre todavía abierto para pagar sus sueldos y diciembre ya abierto).
+- Todo movimiento se carga en "Caja del mes": elegí de qué mes sale o entra la plata. Ejemplo: los sueldos de noviembre se pagan a principios de diciembre, pero salen de la caja de noviembre si sigue abierta.
+- El efectivo de cada mes está separado. En los bancos (Mercado Pago, Banco Nación, BBVA) la plata está junta: el saldo total de cada cuenta se carga desde el último mes abierto.
+- Para pagar algo de un mes con plata de otro mes: Gastos y movimientos → + Nuevo → tipo "Pase de plata entre meses".
+
+## 1. Cierres (cierres de turno de las sucursales)
+Tres pasos, con las solapitas 1, 2 y 3:
+1. **Por confirmar**: revisá cada planilla contra el efectivo y los tickets de los posnet. Al tocar Confirmar, la plata entra a las cajas del mes. Lo cobrado por banco entra ya descontado de comisiones e impuestos.
+2. **Confirmados**: los cierres ya sumados a las cajas.
+3. **Conciliación Havanna**: cargá lo que dice el sistema Havanna (el mail) por cada medio de pago. El sistema muestra la diferencia de cada medio y la conciliación final del turno (faltante o sobrante).
+- Los gastos de caja, vales/anticipos, consumos y roturas que cargan las cajeras en el cierre ya quedan registrados: no se cargan de nuevo en Gastos.
+- Si falta un cierre de un turno, la venta de ese día queda incompleta (y la proyección del mes se corta ahí). Hay que pedirle a la sucursal que lo mande.
+
+## 2. Cajas y bancos
+- Por cada cuenta muestra "Debe haber" (lo que el sistema calcula), lo contado o el saldo real, y la Diferencia.
+- **Efectivo**: tocá "Contar billetes de <mes>" y cargá cuántos billetes de cada denominación hay. El sistema compara con lo que debe haber.
+- **"➕ Agregar plata a la caja"**: para plata que existe pero no estaba en el sistema (por ejemplo, cambio guardado). Suma a la caja del mes; no es venta ni ganancia; al cerrar el mes pasa a la caja de ahorro de los dueños.
+- **Bancos y Mercado Pago**: cargá el saldo real de la cuenta (botón Actualizar). Puede haber diferencias por acreditaciones pendientes.
+- "Cajas informativas" (gastos de caja, vales, vouchers): son de las sucursales, no se paga desde ahí.
+
+## 3. Gastos y movimientos (+ Nuevo)
+Primero elegís el **Tipo**. Cuál usar:
+| Situación | Tipo |
+|---|---|
+| Pagar cualquier cosa del negocio (proveedor, servicio, impuesto, flete, sueldo) | **Gasto** |
+| Darle a un empleado plata a cuenta de su sueldo | **Anticipo de sueldo** |
+| Prestarle plata a otro negocio de los dueños (Noura, Ledian, Autoroad, Alto Oeste, Club de pádel) | **Préstamo a otro negocio** |
+| Otro negocio le presta plata a Havanna | **Préstamo recibido de otro negocio** |
+| Pasar plata de una cuenta a otra del mismo mes (ej.: depositar efectivo en el banco) | **Transferencia entre cuentas / depósito** |
+| Pagar algo de un mes con plata de la caja de otro mes, o juntar efectivo de dos meses | **Pase de plata entre meses** |
+| Los dueños ponen plata desde su caja de ahorro, o plata guardada que no estaba en el sistema | **Aporte de los dueños / agregar plata a la caja** (elegí "De dónde sale la plata") |
+| Entra plata que no es venta de las sucursales | **Otro ingreso** |
+| Un dueño se lleva plata o paga algo personal con plata de la caja | **Ganancia anticipada / gasto personal de dueños** (no es gasto del negocio: se descuenta de lo que queda para retirar) |
+
+### Cómo cargar un Gasto
+1. Caja del mes, fecha y monto.
+2. **Gasto fijo**: si es uno de los gastos fijos (sueldos, Havanna, Axion, luz, alquiler, wifi, municipalidad, contador, etc.), elegilo. Al elegirlo se completan solos el concepto, la categoría, la sucursal y a veces la cuenta. Si no es fijo, dejá "No, es un gasto variable".
+3. Proveedor o persona, Concepto y **Categoría**.
+4. **Empleado**: solo si es un pago a un empleado.
+5. **Sucursal**: la sucursal a la que corresponde el gasto.
+   - Si es de **todas** las sucursales (o del negocio en general: contador, sistema, jardinería de todas), elegí **"General (se reparte según venta)"**. Se carga **una sola vez** y el sistema lo reparte solo entre las sucursales según lo que vende cada una (no en partes iguales).
+   - Si es de **dos o tres sucursales puntuales** (por ejemplo, Illia y República): el sistema no permite elegir varias en un mismo gasto. Hacé **un gasto por cada sucursal**, dividiendo el total (si es en partes iguales, el total dividido la cantidad de sucursales). Ejemplo: $90.000 para Illia y República → dos gastos de $45.000, uno con sucursal Illia y otro con República, los dos con el mismo proveedor y concepto. Si eso te pasa seguido, avisale a Juan.
+6. **Sale de**: Efectivo, Mercado Pago, Banco Nación o BBVA. Si sale de un banco, el sistema suma solo el impuesto al débito.
+7. ¿Recibió la factura? y foto de la factura o comprobante (📷). Si no tenés la factura, marcá No: después aparece en el filtro "Sin factura" para completarla.
+8. Registrar.
+
+### Para corregir o borrar
+En la lista de Gastos y movimientos tocá el lápiz (✎) del movimiento para editarlo; dentro del formulario está el botón Borrar. Si el movimiento está atado a otra cosa (un cheque, un pago de sueldo, una compra de venta por afuera, un préstamo), al borrarlo esa otra cosa vuelve a quedar pendiente.
+
+## 4. Gastos fijos
+- Lista de todos los gastos que se pagan cada mes, con "A pagar este mes", lo pagado y lo que falta, y el estado (Pendiente, Parcial, Pagado).
+- "A pagar este mes" sale de lo que se pagó en el último mes cerrado (o del monto de referencia). Se puede cambiar a mano mes a mes.
+- Se puede pagar en varias veces: el sistema suma los pagos y muestra cuánto falta.
+- Botones de cada uno: **Pagar** (abre el gasto ya completo), **No corresponde** (este mes no se paga), **Terminado** (ese gasto ya no existe más; deja de aparecer).
+- Al pagar un gasto fijo el sistema puede preguntar si ya se terminó ese gasto o si hay más pagos.
+- En los de sueldos, los anticipos y vales de los empleados de esa sucursal también cuentan como pago.
+- Mantenimiento tiene un monto de referencia por sucursal: lo que "falta" en mantenimiento no es una deuda, es lo presupuestado que no se gastó.
+
+## 5. Proveedores
+- Aparece lo que Compras revisó y pasó para pagar. Cada pago queda como gasto de la sucursal y se descuenta de su gasto fijo de proveedores.
+- **Proveedores locales**: se pagan lunes o martes, todo lo que llegó de lunes a domingo de la semana anterior.
+- **Franquicia (Havanna y Axion)**: se pagan martes o miércoles; se paga la factura completa (lo que faltó queda como nota de crédito en Compras).
+- "Pagados, falta la factura": pagos hechos sin la factura todavía.
+
+## 6. Sueldos (flujo completo)
+1. Durante el mes, los anticipos se registran solos: los de las sucursales desde los cierres de turno; los que das vos, cargalos en Gastos y movimientos con tipo **Anticipo de sueldo** y el empleado. Los consumos y roturas del personal también vienen de los cierres. Las diferencias de stock aprobadas por los dueños se descuentan solas.
+2. Del 1 al 3, RRHH carga las novedades (horas, presentismo, días, feriados, bonos, aguinaldo, descuentos), marca quién cobra "sí o sí en efectivo" y toca "Enviar a Administración". Te llega un aviso.
+3. Entrás a **Sueldos**: revisá el total, cuánto va en efectivo y cuánto por transferencia. Si algo está mal, tocá **"Devolver a RRHH"** y avisale qué corregir.
+4. **Plan de pago sugerido**: primero en efectivo los que RRHH marcó "sí o sí efectivo"; el resto repartido entre las cuentas, empezando por la que tiene más plata, cada empleado desde una sola cuenta. Muestra disponible, a pagar, impuesto al débito y lo que queda en cada cuenta. Podés cambiar la cuenta de cualquiera o pasarlo a efectivo. Elegí de qué mes sale la plata ("Sale de la caja de").
+5. Si falta plata en una cuenta: hacé antes una **Transferencia entre cuentas** y tocá **"Recalcular sugerencia"**.
+6. Pagá del 1 al 10. Por cada cuenta, tocá **"Registrar pagos"**. Si a alguien le pagás en partes, usá **"Pagar"** en esa persona y poné el monto.
+7. **Liquidaciones finales** (empleados que se van): las carga RRHH y las pagás desde Sueldos.
+8. **Adelantos en cuotas**: los cargan Administración o los dueños; cada mes se descuenta la cuota sola.
+9. Los sueldos de los dueños los registran los dueños desde su Inicio ("💵 Sueldo / adelanto de dueño").
+
+## 7. Cheques (y cuotas de créditos)
+- Todos los cheques que salen de las cuentas, con la fecha en que se debitan. También se cargan acá las **cuotas de créditos o préstamos** (Tipo: "Cuota de crédito / préstamo").
+- Los que son de Havanna: cuando se debiten, tocá **"Registrar débito"**: queda como gasto; elegí la cuenta y, si corresponde, el gasto fijo.
+- Los de otro negocio (Padel One, etc.): solo los ves; cuando se debiten, avisales a los dueños y lo marcan ellos.
+- Al marcar debitado se puede poner el **monto real** que se debitó si fue distinto (intereses, gastos).
+
+## 8. Venta por afuera
+Ventas grandes que hacen los dueños, el gerente o Compras sin pasar por la caja de una sucursal (ej.: maletines para una empresa).
+1. **Confirmar**: te llega en "Para confirmar". Revisá que lo de **contado** ya esté de verdad en la cuenta. Si no está, no la confirmes y avisale a quien vendió. Recién confirmada cuenta como venta del mes y lo de contado entra a la caja.
+2. **Cobros pendientes**: "A cobrar" y pagarés los cobra quien vendió. Cuando cobra, toca "Ya cobré" y te aparece como **"para corroborar"**. Fijate que la plata esté y tocá **"Corroborar"** (recién ahí entra a la caja). Si no la encontrás, **"No lo veo"** y escribí por qué.
+3. **Cheques de terceros**: cuando se acreditan, **"Se acreditó"**; si los rechazan, **"Rechazado"** (vuelve a quedar a cobrar y se avisa a los dueños).
+4. **Compras asociadas** (lo que se compra para armar esa venta: canastas, cajas, espumantes, moños):
+   - Ejemplo: Matías vendió cajas navideñas por afuera y para armarlas se compran 100 canastas. Esa compra se anota **dentro de la venta**, no como un gasto suelto.
+   - Pasos: solapa **Venta por afuera** → tocá la venta (por ejemplo, la de Matías) → en la ficha, cuadro "Compras para esta venta" → **"+ Asociar compra"** → poné proveedor, qué se compró ("100 canastas"), monto y fecha → elegí cómo se paga: **"Pagada ahora con la caja"** (elegís el mes y la cuenta de donde sale), **"Con cheque propio"** o **"A pagar después"** → Guardar compra.
+   - Si se paga con la caja, el sistema crea solo el pago en Gastos y movimientos (con la etiqueta "Venta por afuera N°"). **No lo cargues otra vez en Gastos**, porque se duplicaría.
+   - Las que quedaron "a pagar después" (por ejemplo, las que cargó Compras) se pagan desde la ficha con el botón **"Pagar"**.
+   - El costo cuenta en el mes de la venta y la ficha muestra la rentabilidad de la operación.
+   - Si la venta todavía no aparece en la lista, todavía no la cargaron: pedile a quien vendió que la cargue primero. El mes de la venta tiene que estar abierto.
+5. No se puede cerrar un mes con ventas por afuera de ese mes sin confirmar.
+
+## 9. Vouchers
+- Los vouchers canjeados quedan pendientes de cobro por empresa. Al cobrarlos, la plata entra a la caja del mes en que se canjearon (si está abierto). Si ese mes ya cerró, se suma como ganancia de ese mes y pasa directo a la caja de ahorro de los dueños.
+- Las empresas y tipos de voucher se agregan abajo, en la misma pantalla.
+
+## 10. Préstamos
+- Préstamos a otros negocios de los dueños y préstamos recibidos, con la deuda por negocio, pendientes y devueltos.
+- Se cargan desde "+ Nuevo préstamo" (o en Gastos y movimientos con el tipo de préstamo). Cuando devuelven la plata, tocá **"Devuelto"** en ese préstamo, elegí fecha, cuenta y mes, y **"Confirmar devolución"**.
+- Un préstamo no es gasto ni ganancia: solo mueve plata.
+
+## 11. Mantenimiento
+- **Entregar caja**: le das plata al encargado de mantenimiento (Facundo) para que pague arreglos chicos; después rinde.
+- **Pagos pendientes (los paga Administración)**: arreglos que hay que pagar desde Administración.
+- **Rendiciones a aprobar**: lo que el encargado rindió de su caja.
+- **Gastos del pádel a reintegrar**: lo que se pagó del pádel con la caja de Havanna. Cuando el pádel devuelve la plata, registralo acá.
+
+## 12. Impuestos
+Solo informativo: comisiones e impuestos de los cobros con banco, día por día. No salen de ninguna caja porque el banco ya acredita descontado. El impuesto al débito de los pagos hechos desde un banco sí se descuenta de esa cuenta.
+
+## 13. Cerrar un mes (Meses → Cerrar mes)
+1. Antes: todos los cierres de turno de ese mes confirmados, ventas por afuera confirmadas, gastos y sueldos de ese mes pagados.
+2. Tocá "Cerrar mes": el sistema muestra lo que bloquea el cierre y lo pendiente (vouchers, ventas por afuera a cobrar), y arma lo que queda en cada caja.
+3. Los dueños lo aprueban: la plata que queda pasa a la caja de ahorro de los dueños.
+4. Un mes cerrado ya no se puede modificar.
+
+## 14. Cuentas y %
+Comisiones e impuestos de cada medio de pago y el % del impuesto al débito de los pagos con banco. Si cambiás un %, afecta solo a lo que se confirme desde ahora. Normalmente no se toca.
+
+## 15. Mensajes
+Para escribirle a otras áreas. Podés marcar varios destinatarios: arman una sola conversación.
+
+## Preguntas frecuentes (respondé así, bien simple)
+
+### Lo básico del sistema
+- **¿Dónde está cada cosa?** Arriba (o al costado en la computadora) están las solapas: Cierres, Cajas y bancos, Gastos y movimientos, etc. Tocás una y se abre.
+- **No veo algo que cargó otra persona / los números no se actualizan.** Tocá el botón **Actualizar** del menú, o recargá la página.
+- **¿Qué es "Caja del mes"?** Es de qué mes sale la plata. Cada mes es una caja aparte. Si hay dos meses abiertos, elegí el que corresponde: los gastos de noviembre que se pagan en los primeros días de diciembre van en la caja de noviembre mientras siga abierta.
+- **¿Qué fecha pongo?** La fecha en que se pagó de verdad.
+- **Me equivoqué en un movimiento.** Gastos y movimientos → buscá el movimiento → tocá el lápiz (✎) → corregí y guardá. Si está en un mes cerrado no se puede tocar: avisale a Juan.
+- **Lo cargué dos veces.** Abrí uno de los dos con el lápiz y tocá Borrar.
+- **¿Cómo encuentro un movimiento?** En Gastos y movimientos elegí el mes arriba y usá los filtros (Todos, Gastos, Sin factura, Anticipos, Transferencias, Ganancia).
+- **¿Cómo veo cuánta plata hay?** Cajas y bancos: cada cuenta muestra "Debe haber".
+- **¿Para qué sirve Mensajes?** Para escribirle a otras áreas o a los dueños desde el sistema.
+
+### Gastos
+- **No sé en qué categoría va un gasto.** Elegí la que más se parezca de la lista de categorías del sistema. Guías: fletes, Uber y viáticos → la de viáticos/fletes si existe, si no Gastos de operación; artículos de limpieza y descartables → Insumos y descartables; arreglos → Mantenimiento; luz, agua, gas, internet, wifi → Servicios; contador, abogado, médico → Honorarios; publicidad, cartelería, redes → Marketing; programas y apps → Sistemas y software; mercadería de Havanna → Mercadería Havanna; sanguchería Axion → Mercadería Axion; otros proveedores de mercadería → Proveedores; comisiones y gastos del banco → Gastos bancarios; regalos o donaciones a clientes o instituciones → Donaciones y atenciones comerciales si existe. Si ninguna encaja, Otros, y en Concepto escribí bien qué fue. Si hay una regla de los dueños, manda la regla.
+- **¿Gasto fijo o variable?** Si está en la lista de gastos fijos (se paga todos los meses), elegilo en "Gasto fijo". Si es algo puntual, "No, es un gasto variable".
+- **El monto del gasto fijo es distinto al de este mes.** No pasa nada: poné el monto real que pagaste. Si se pagó en dos veces, cargá dos pagos al mismo gasto fijo y el sistema suma.
+- **Pagué un gasto fijo con dos cuentas (parte efectivo, parte banco).** Cargá dos movimientos del mismo gasto fijo, uno por cada cuenta.
+- **El proveedor no está en la lista.** "Proveedor o persona" se escribe a mano: poné el nombre.
+- **No tengo la factura.** Cargá el gasto igual y marcá "¿Recibió la factura?" en No. Cuando llegue, abrí el movimiento con el lápiz, marcá Sí y agregá la foto. Los que faltan aparecen en el filtro "Sin factura".
+- **¿Qué es la foto?** Una foto de la factura o el comprobante (📷 Agregar foto o PDF). Sacala con el celular.
+- **Pagué desde el banco y el sistema me suma un poco más.** Es el impuesto al débito de los pagos con banco: lo calcula solo.
+- **Una sucursal pagó algo con la plata de su caja.** Eso lo carga la cajera en el cierre de turno como gasto de caja. Vos no lo cargás de nuevo.
+- **Un gasto es de un mes que ya está cerrado.** Cargalo en el mes abierto con la fecha real y en Concepto aclarale de qué mes era. Si es grande, avisale a Juan.
+
+### Plata entre cuentas y meses
+- **Llevé efectivo al banco (depósito).** Gastos y movimientos → + Nuevo → tipo "Transferencia entre cuentas / depósito" → sale de Efectivo, entra a la cuenta del banco, mismo mes.
+- **Pasé plata de Mercado Pago al Banco Nación.** Igual: "Transferencia entre cuentas / depósito".
+- **Pagué algo de noviembre con plata de diciembre.** Tipo "Pase de plata entre meses": pasás de la caja de diciembre a la de noviembre el monto, y el gasto lo cargás en noviembre.
+- **El conteo de efectivo no me da.** Revisá que todos los gastos y anticipos en efectivo estén cargados, que los cierres del mes estén confirmados y que no haya un depósito sin cargar. Si tenés cambio guardado que no estaba en el sistema, usá "➕ Agregar plata a la caja". Si sigue sin dar, avisale a Juan con la diferencia.
+- **Un dueño me pidió plata o pagué algo personal de un dueño.** Tipo "Ganancia anticipada / gasto personal de dueños". No es gasto del negocio. (El sueldo de los dueños lo cargan ellos.)
+- **Los dueños pusieron plata para pagar.** Tipo "Aporte de los dueños / agregar plata a la caja" → "De la caja de ahorro de los dueños".
+- **Le presté plata al pádel u otro negocio de los dueños.** Préstamos → "+ Nuevo préstamo" (o tipo "Préstamo a otro negocio"), elegí el negocio. Cuando devuelven → "Devuelto".
+
+### Empleados y sueldos
+- **Un empleado me pide un anticipo.** + Nuevo → tipo "Anticipo de sueldo" → elegí el empleado, monto y de dónde sale. Se le descuenta solo del sueldo. Los empleados de las sucursales piden el anticipo a su encargada y lo entrega la cajera en el cierre; vos solo cargás los que das vos (cubre francos y empleados generales).
+- **El empleado no aparece en la lista.** Lo tiene que dar de alta RRHH.
+- **¿Cuándo pago los sueldos?** Del 1 al 10, cuando RRHH los envía. Mirá la sección Sueldos de este manual.
+- **El sueldo de un empleado está mal.** No lo cambies vos: tocá "Devolver a RRHH" y decile qué está mal.
+- **No me alcanza la plata para los sueldos.** El sistema avisa cuánto falta. Hacé pases entre cuentas si hay plata en otra; si no alcanza en total, avisale a Juan para que decida.
+
+### Cierres de las sucursales
+- **¿Cómo confirmo un cierre?** Cierres → 1. Por confirmar → abrí el cierre → revisá efectivo y tickets → Confirmar.
+- **El cierre tiene diferencia (faltante o sobrante).** Al abrir el cierre podés corregir lo que esté mal cargado y tocar Confirmar. La diferencia contra el sistema Havanna aparece después en 3. Conciliación Havanna. Si es grande, avisale al gerente y a Juan.
+- **Falta un cierre de un turno.** Pedile a la encargada de esa sucursal que lo mande.
+- **¿Qué es la conciliación?** Comparar lo que dice el sistema Havanna (el mail del día) con el cierre: Cierres → 3. Conciliación Havanna.
+
+### Otros
+- **Impuestos del contador (VEP).** Se cargan como Gasto con el gasto fijo que corresponda (931 + Pasteleros, IVA, Ingresos Brutos, Municipalidad, etc.), saliendo de la cuenta de donde se pagó.
+- **Me devolvieron (rechazaron) un cheque.** Si es de una venta por afuera: Venta por afuera → Cobros pendientes → "Rechazado". Si es otro caso, avisale a Juan.
+- **Llegó el débito de un cheque.** Cheques → buscá el cheque → "Registrar débito" (si es de Havanna). Si es de otro negocio, avisale a los dueños.
+- **Le doy plata a Facundo para mantenimiento.** Mantenimiento → "Entregar caja".
+- **Cobré vouchers de una empresa.** Vouchers → marcá los vouchers que te pagaron (o "Marcar todos" de esa empresa) → elegí fecha y cuenta → **"Registrar cobro"**. Si te equivocás, "Deshacer".
+- **¿Cuándo cierro el mes?** Cuando estén todos los cierres confirmados, las ventas por afuera confirmadas y los gastos y sueldos del mes pagados. Meses → Cerrar mes. Los dueños lo aprueban.
+
+## Qué NO hacés
+- No confirmes cierres, ventas ni cobros sin ver la plata.
+- No borres movimientos de un mes cerrado (no se puede).
+- Si una decisión es de los dueños (por ejemplo, qué se paga primero cuando no alcanza, o si un gasto es personal o del negocio), decí que lo tiene que decidir Juan y ofrecé "Consultar a Juan".
+`};
+let IA={msgs:[],cargando:false,hist:null,cfg:null,reglas:null,uso:null,err:''};
+const iaMes=()=>mesDe(hoy());
+async function iaCfg(){if(!IA.cfg){IA.cfg=(await DB.get('cfg:ia'))||{areas:{}};IA.reglas=(await DB.get('cfg:iareglas'))||{texto:''}}return IA.cfg}
+const iaHabilitada=rol=>!!(IA.cfg&&IA.cfg.areas&&IA.cfg.areas[rol]&&IA.cfg.areas[rol].activo);
+/* datos para Administración: solo lo que Administración ve en sus pantallas */
+function iaContextoAdmin(){const ab=mesesAbiertos(),m=ab.includes(mesDe(hoy()))?mesDe(hoy()):(ab[ab.length-1]||mesDe(hoy()));
+  const L=[];L.push(`Hoy es ${fFecha(hoy())} (${hoy()}). Meses abiertos: ${ab.map(x=>mesNom(x)+' ['+x+']').join(', ')||'ninguno'}.`);
+  L.push('Sucursales (id: nombre): general: General (se reparte según venta); '+CFG.sucursales.map(s=>s.id+': '+s.nombre).join('; ')+'.');
+  L.push('Cuentas para pagar (id: nombre): '+CUENTAS_PAGO().map(c=>c.id+': '+c.nombre).join('; ')+'.');
+  L.push('Categorías de gasto: '+ADM.categorias.join('; ')+'.');
+  L.push('Negocios de los dueños (para préstamos): '+(ADM.negocios||[]).join('; ')+'.');
+  try{const fe=fijosEstado(m);L.push(`Gastos fijos (nombre · categoría · sucursal · estado en ${mesNom(m)} · falta pagar): `+ADM.fijos.filter(f=>!f.fin).map(f=>{const e=fe.find(x=>x.f.id===f.id);return`${f.nombre} · ${f.categoria||''} · ${f.sucursal||'general'} · ${e?e.estado:'-'} · ${e&&e.saldo>=1?money(e.saldo):'-'}`}).join(' | '))}catch(e){}
+  L.push('Empleados activos: '+CFG.empleados.filter(e=>e.activo!==false).map(e=>e.nombre).join('; ')+'.');
+  const mv=ab.flatMap(x=>(D.mov[x]||[]).map(y=>({...y,mes:x}))).sort((a,b)=>(b.ts||'')<(a.ts||'')?-1:1).slice(0,25);
+  if(mv.length)L.push('Últimos movimientos cargados (para no duplicar): '+mv.map(x=>`${fFecha(x.fecha)} ${x.tipo} ${x.categoria||''} ${money(x.monto)} ${x.proveedor||x.concepto||''} [${x.mes}]`).join(' | '));
+  try{const all=Object.values(D.cie).flat();L.push(`Pendientes: ${all.filter(c=>c.estado==='enviado').length} cierres por confirmar; ${all.filter(c=>c.estado==='confirmado'&&!c.conc).length} sin conciliar; ${vdParaConf().length} ventas por afuera para confirmar; ${vdInformados().length} cobros de ventas por afuera para corroborar.`)}catch(e){}
+  return L.join('\n')}
+function iaSistema(rol){const reglas=(IA.reglas&&IA.reglas.texto||'').trim();
+  return(IA_MANUAL[rol]||'')+`\n\n## Reglas de los dueños (tienen prioridad sobre el manual)\n${reglas||'(todavía no hay reglas cargadas)'}\n\n## Datos actuales del sistema (solo lo que tu área puede ver)\n${rol==='admin'?iaContextoAdmin():''}\n\n## Cómo responder\n- SIEMPRE primero explicá cómo se hace en el sistema, paso a paso y corto, con los nombres exactos de botones y solapas. Aunque la persona cuente algo que hizo ("pagué…", "deposité…"), lo primero es decirle dónde y cómo se carga.\n- La herramienta preparar_movimiento es un atajo opcional. Usala solo cuando la persona ya te dio el monto y lo que pasó (qué pagó o qué movió y de qué cuenta). Nunca digas que ya quedó cargado: el sistema abre el formulario y la persona lo revisa y toca Registrar.\n- Solo podés preparar: gastos (incluye pagos de gastos fijos), otros ingresos, anticipos de sueldo y transferencias entre cuentas. Para todo lo demás (pases entre meses, aportes de los dueños, préstamos, ganancia anticipada, cheques, sueldos, ventas por afuera, vouchers), explicá cómo hacerlo y no pidas datos para prepararlo.\n- Si es algo que podés preparar pero faltan datos, explicá igual cómo se hace y al final agregá una línea: "Si me pasás el monto, la cuenta y la sucursal, te lo dejo preparado."\n- Si un gasto es de dos o más sucursales puntuales, prepará un movimiento por sucursal (usá la herramienta una vez por cada una), con el total dividido.\n- No completes "factura" ni "gasto fijo" si la persona no lo dijo o no está claro: dejalos vacíos para que los elija.\n- Si es una decisión de los dueños o no está en el manual, decilo y sugerí tocar "Consultar a Juan".`}
+function iaHerramientas(rol){if(rol!=='admin')return[];const suc=['general',...CFG.sucursales.map(s=>s.id)],ctas=CUENTAS_PAGO().map(c=>c.id),ab=mesesAbiertos();
+  return[{name:'preparar_movimiento',description:'Prepara un movimiento para que la persona lo revise y lo guarde. No lo guarda.',input_schema:{type:'object',properties:{
+    tipo:{type:'string',enum:['gasto','ingreso','anticipo','transfer']},mes:{type:'string',enum:ab.length?ab:[mesDe(hoy())],description:'Caja del mes (AAAA-MM)'},fecha:{type:'string',description:'AAAA-MM-DD'},monto:{type:'number'},
+    fijo:{type:'string',description:'Nombre exacto del gasto fijo, o vacío si es variable'},categoria:{type:'string',enum:ADM.categorias},proveedor:{type:'string'},concepto:{type:'string'},
+    sucursal:{type:'string',enum:suc},cuenta:{type:'string',enum:ctas,description:'De dónde sale (o adónde entra si es ingreso)'},destino:{type:'string',enum:ctas,description:'Solo transferencias: cuenta donde entra'},
+    empleado:{type:'string',description:'Nombre exacto del empleado, solo anticipos o pagos a un empleado'},factura:{type:'boolean'}},required:['tipo','monto']}}]}
+/* lo que propone la IA se valida acá; nada se guarda sin que la persona toque Registrar */
+function iaAbrirMovimiento(x){const ok=['gasto','ingreso','anticipo','transfer'];if(!x||!ok.includes(x.tipo))return toast('La IA propuso algo que no se puede cargar desde acá',true);
+  const ab=mesesAbiertos(),ctas=CUENTAS_PAGO().map(c=>c.id),e={tipo:x.tipo,ia:true};
+  if(x.mes&&ab.includes(x.mes))e.mes=x.mes;if(/^\d{4}-\d{2}-\d{2}$/.test(x.fecha||'')&&x.fecha<=hoy())e.fecha=x.fecha;
+  if(n(x.monto)>0)e.monto=String(Math.round(n(x.monto)*100)/100);
+  if(ctas.includes(x.cuenta))e.cuenta=x.cuenta;if(x.tipo==='transfer'&&ctas.includes(x.destino))e.destino=x.destino;
+  if(x.proveedor)e.proveedor=String(x.proveedor).slice(0,120);if(x.concepto)e.concepto=String(x.concepto).slice(0,200);
+  if(ADM.categorias.includes(x.categoria))e.categoria=x.categoria;if(['general',...CFG.sucursales.map(s=>s.id)].includes(x.sucursal))e.sucursal=x.sucursal;
+  if(x.empleado){const em=CFG.empleados.find(y=>y.activo!==false&&y.nombre.toLowerCase()===String(x.empleado).toLowerCase());if(em)e.empId=em.id}
+  if(typeof x.factura==='boolean')e.factura=x.factura;
+  const fj=String(x.fijo||'').replace(/^["'\s]+|["'\s]+$/g,'');const f=fj&&ADM.fijos.find(y=>y.nombre.toLowerCase()===fj.toLowerCase());
+  gfNuevo(e);if(f&&x.tipo==='gasto'){gfFijo(f.id);if(e.monto)GF.monto=e.monto;if(e.cuenta)GF.cuenta=e.cuenta;if(e.proveedor)GF.proveedor=e.proveedor;if(e.concepto)GF.concepto=e.concepto;renderGF()}
+  setTimeout(()=>{const g=document.getElementById('gf');if(g&&!document.getElementById('ia-aviso'))g.insertAdjacentHTML('afterbegin','<div class="al i" id="ia-aviso"><span>🤖 Lo completó el asistente. <b>Revisá todo</b> antes de tocar Registrar.</span></div>')},0)}
+async function iaLlamar(body){const r=await fetch(IA_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify(body)});const d=await r.json().catch(()=>({error:'No se pudo conectar con el asistente'}));if(!r.ok||d.error)throw new Error(d.error||'No se pudo conectar con el asistente');return d}
+async function iaPreguntar(){const ta=$('#ia-q');const q=(ta&&ta.value||'').trim();if(!q||IA.cargando)return;const rol=S.role;
+  IA.msgs.push({role:'user',content:q});IA.cargando=true;IA.err='';IA.draft='';render();
+  try{await iaCfg();const d=await iaLlamar({rol,nombre:S.nombre||'',sistema:iaSistema(rol),mensajes:IA.msgs.filter(m=>!m.local).map(m=>({role:m.role,content:m.content})),herramientas:iaHerramientas(rol)});
+    const hs=(Array.isArray(d.herramientas)&&d.herramientas.length?d.herramientas:(d.herramienta?[d.herramienta]:[])).filter(h=>h&&h.name==='preparar_movimiento');
+    const t=d.texto||(hs.length>1?`Te preparé ${hs.length} movimientos: abrí cada uno con su botón, revisalo y tocá Registrar.`:hs.length?'Te preparé el movimiento: revisalo y tocá Registrar.':'');IA.msgs.push({role:'assistant',content:t,herrs:hs});IA.hist=null;
+    if(hs.length)setTimeout(()=>iaAbrirMovimiento(hs[0].input),50)}
+  catch(e){IA.msgs.pop();IA.err=e.message;IA.draft=q}
+  IA.cargando=false;render();setTimeout(()=>{const c=$('#ia-chat');if(c)c.scrollTop=c.scrollHeight},30)}
+async function iaConsultarJuan(i){const a=IA.msgs[i],q=[...IA.msgs.slice(0,i)].reverse().find(m=>m.role==='user');if(!q)return;
+  if(!await mtConf('¿Consultarle a Juan?',`Le llega a los dueños tu pregunta:<br><i>${esc(q.content)}</i>`,'Sí, consultar'))return;
+  await safe(async()=>enviarMsg('duenos',`Consulta de ${IA_AREAS[S.role]||S.role} (${S.nombre||''}) que el asistente no resolvió: "${q.content}"${a&&a.content?`\n\nEl asistente respondió: "${a.content.slice(0,600)}"`:''}`,{manual:true}),'Le llegó a Juan')}
+async function iaHistorial(rol){const L=await DB.list('ialog:'+rol+':');return L.sort((a,b)=>a.ts<b.ts?1:-1)}
+function iaHTML(){const rol=S.role;if(!IA.cfg){iaCfg().then(()=>render()).catch(()=>{});return'<div class="loading">Cargando…</div>'}
+  if(!iaHabilitada(rol))return`<h2 class="sec">Asistente</h2><div class="card"><div class="empty">El asistente todavía no está habilitado para tu área.</div></div>`;
+  if(IA.hist===null){IA.hist=[];iaHistorial(rol).then(h=>{IA.hist=h;render()}).catch(()=>{})}
+  const fmt=t=>esc(t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+  return`<h2 class="sec">Asistente</h2>
+  <div class="card"><p class="sm mut" style="margin-top:0">Preguntale cómo hacer algo en el sistema o dónde anotar un gasto. Si le decís "pagué $45.000 de flete en efectivo para Illia", te deja el formulario completo para que lo revises y lo guardes vos. No guarda nada solo.</p>
+   <div id="ia-chat" style="max-height:55vh;overflow:auto;margin:10px 0">${IA.msgs.length?IA.msgs.map((m,i)=>m.role==='user'?`<div style="text-align:right;margin:8px 0"><span style="display:inline-block;background:var(--yel);padding:8px 12px;border-radius:12px;max-width:85%;text-align:left">${esc(m.content)}</span></div>`:`<div style="margin:8px 0"><div style="display:inline-block;background:var(--bg2,#f2efe8);padding:10px 12px;border-radius:12px;max-width:90%">${fmt(m.content)}${(m.herrs||[]).length?`<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${m.herrs.map((h,k)=>{const x=h.input||{},sn=x.sucursal==='general'?'General':((CFG.sucursales.find(s=>s.id===x.sucursal)||{}).nombre||'');return`<button class="btn sm y" onclick='iaAbrirMovimiento(${JSON.stringify(x).replace(/'/g,"&#39;")})'>${m.herrs.length>1?`Abrir movimiento ${k+1} de ${m.herrs.length}`:'Abrir el movimiento'}${n(x.monto)?' · '+money(n(x.monto)):''}${sn?' · '+esc(sn):''}</button>`}).join('')}</div>`:''}</div><div class="xs" style="margin-top:4px"><a href="javascript:void 0" onclick="iaConsultarJuan(${i})">¿No te sirvió? Consultar a Juan</a></div></div>`).join(''):'<div class="sm mut">Ejemplos: "¿Dónde anoto un flete para Illia?" · "¿Cómo pago los sueldos?" · "Pagué $45.000 de luz de Valle Viejo con Banco Nación".</div>'}
+   ${IA.cargando?'<div class="sm mut">Pensando…</div>':''}</div>
+   ${IA.err?`<div class="al w"><span>${esc(IA.err)}</span></div>`:''}
+   <textarea class="in" id="ia-q" rows="2" placeholder="Escribí tu pregunta…" oninput="IA.draft=this.value" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();iaPreguntar()}">${esc(IA.draft||'')}</textarea>
+   <div class="row" style="margin-top:8px"><button class="btn o sm" onclick="IA.msgs=[];IA.err='';render()">Nueva conversación</button><span class="sp"></span><button class="btn y" onclick="iaPreguntar()" ${IA.cargando?'disabled':''}>Preguntar</button></div></div>
+  <div class="card"><h3>Tus preguntas anteriores</h3>${(IA.hist||[]).length?(IA.hist||[]).slice(0,30).map(h=>`<details style="padding:6px 0;border-bottom:1px solid var(--line)"><summary class="sm"><b>${esc(h.pregunta.slice(0,120))}</b> <span class="xs mut">${fHora(h.ts)}</span></summary><div class="sm" style="padding:6px 0">${fmt(h.respuesta||'(preparó un movimiento)')}</div></details>`).join(''):'<div class="sm mut">Todavía no hiciste preguntas.</div>'}</div>`}
+/* panel de los dueños: habilitar áreas, topes, reglas, uso y todas las preguntas */
+let IAP={area:'todas',log:null};
+async function iaPanelCargar(){await iaCfg();IA.uso=(await DB.get('iauso:'+iaMes()))||{};const L=await DB.list('ialog:');IAP.log=L.sort((a,b)=>a.ts<b.ts?1:-1);render()}
+function iaPanelHTML(){if(!IA.cfg||IAP.log===null){if(IAP.log===null){IAP.log=undefined;iaPanelCargar().catch(e=>{IAP.log=[];toast('No se pudo cargar el asistente',true)})}return'<div class="loading">Cargando…</div>'}
+  const A=IA.cfg.areas||{},U=IA.uso||{},tot=Object.values(U).reduce((t,u)=>t+n(u.usd),0);const log=(IAP.log||[]).filter(h=>IAP.area==='todas'||h.rol===IAP.area);
+  const fmt=t=>esc(t||'').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+  return`<h2 class="sec">Asistente IA</h2>
+  <div class="card"><h3>Áreas y topes de gasto · ${mesNom(iaMes())}</h3><p class="sm mut" style="margin-top:-6px">Cada área usa el asistente solo con los datos que ya ve en el sistema. Cuando llega a su tope del mes, deja de responder hasta el 1° del mes siguiente. Gastado este mes entre todas: <b>USD ${tot.toFixed(2)}</b>.</p>
+   <div class="tw"><table class="t"><thead><tr><th>Área</th><th>Habilitada</th><th class="r">Tope por mes (USD)</th><th class="r">Máx. consultas por día</th><th class="r">Usado este mes</th><th class="r">Consultas</th></tr></thead><tbody>${['admin','gerente','compras','rrhh'].map(r=>{const a=A[r]||{},u=U[r]||{};return`<tr><td><b>${IA_AREAS[r]}</b>${r==='admin'?'':'<div class="xs mut">manual pendiente</div>'}</td><td><input type="checkbox" id="iap-on-${r}" ${a.activo?'checked':''} ${r==='admin'?'':'disabled'}></td><td class="r"><input class="in" style="max-width:90px;text-align:right" id="iap-tope-${r}" value="${a.tope!=null?a.tope:''}" inputmode="decimal" ${r==='admin'?'':'disabled'}></td><td class="r"><input class="in" style="max-width:80px;text-align:right" id="iap-dia-${r}" value="${a.porDia||''}" inputmode="numeric" placeholder="sin máx." ${r==='admin'?'':'disabled'}></td><td class="r num">USD ${n(u.usd).toFixed(2)}${a.tope?` <span class="xs mut">de ${a.tope}</span>`:''}</td><td class="r num">${u.n||0}</td></tr>`}).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn y" onclick="iaPanelGuardar()">Guardar áreas y topes</button></div></div>
+  <div class="card"><h3>Tus reglas para el asistente</h3><p class="sm mut" style="margin-top:-6px">Lo que escribas acá el asistente lo respeta siempre, por encima del manual. Una regla por línea. Ej.: "Las donaciones de mercadería van en Donaciones y atenciones comerciales, sucursal General".</p>
+   <textarea class="in" id="iap-reglas" rows="6">${esc(IA.reglas&&IA.reglas.texto||'')}</textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn y" onclick="iaReglasGuardar()">Guardar reglas</button></div></div>
+  <div class="card"><div class="row"><h3 class="sp" style="margin:0">Preguntas de todas las áreas</h3><select class="in" style="max-width:200px" onchange="IAP.area=this.value;render()">${[['todas','Todas'],...Object.entries(IA_AREAS)].map(([k,v])=>`<option value="${k}" ${IAP.area===k?'selected':''}>${v}</option>`).join('')}</select></div>
+   ${log.length?log.slice(0,80).map(h=>`<details style="padding:6px 0;border-bottom:1px solid var(--line)"><summary class="sm"><b>${esc(IA_AREAS[h.rol]||h.rol)}</b> · ${esc(h.nombre||'')} · ${fHora(h.ts)} · <span class="xs mut">USD ${n(h.usd).toFixed(3)}</span><br>${esc((h.pregunta||'').slice(0,160))}</summary><div class="sm" style="padding:6px 0">${fmt(h.respuesta||'')}${h.herramienta?`<div class="xs mut">Preparó un movimiento: ${esc(JSON.stringify(h.herramienta.input))}</div>`:''}</div></details>`).join(''):'<div class="sm mut" style="margin-top:8px">Todavía no hay preguntas.</div>'}</div>`}
+async function iaPanelGuardar(){const c=JSON.parse(JSON.stringify(IA.cfg||{areas:{}}));c.areas=c.areas||{};const r='admin';const tope=n(parseNum($('#iap-tope-'+r).value||'0')),dia=Math.round(n($('#iap-dia-'+r).value||0)),on=$('#iap-on-'+r).checked;
+  if(on&&!(tope>0))return toast('Poné un tope por mes para Administración',true);
+  if(!await mtConf('¿Guardar?',`Administración: ${on?'habilitada':'deshabilitada'}${on?`, tope USD ${tope} por mes${dia?`, máximo ${dia} consultas por día`:''}`:''}.`,'Sí, guardar'))return;
+  c.areas[r]={...(c.areas[r]||{}),activo:on,tope,porDia:dia||0};await safe(async()=>{await DB.set('cfg:ia',c);IA.cfg=c},'Guardado');render()}
+async function iaReglasGuardar(){const t=$('#iap-reglas').value;await safe(async()=>{const o={texto:t,ts:new Date().toISOString(),por:S.nombre||'Dueños'};await DB.set('cfg:iareglas',o);IA.reglas=o},'Reglas guardadas');render()}
+
 /* ===================================================================== CONTRATACIONES (RRHH y dueños) */
 const CT_COMP={int:'Integridad y honestidad',cli:'Atención al cliente',din:'Manejo de dinero',hig:'Higiene y seguridad',eq:'Trabajo en equipo',resp:'Responsabilidad y criterio',lid:'Liderazgo',org:'Organización y prioridades',tec:'Conocimiento del puesto',esc:'Respuestas para desarrollar'};
 const CT_LIK=['Totalmente de acuerdo','De acuerdo','En desacuerdo','Totalmente en desacuerdo'];
@@ -4557,11 +4840,11 @@ async function ctSalirPost(){const c=await ctPedir('Clave de RRHH para salir','C
 /* ===================================================================== ADMINISTRACIÓN */
 function admTabs(){
   const pend=Object.values(D.cie).flat().filter(c=>c.estado==='enviado'||(c.estado==='confirmado'&&!c.conc)).length;
-  return[{id:'cierres',n:'Cierres',bd:pend||''},{id:'cajas',n:'Cajas y bancos'},{id:'gastos',n:'Gastos y movimientos'},{id:'impuestos',n:'Impuestos'},{id:'vouchers',n:'Vouchers'},{id:'prestamos',n:'Préstamos'},{id:'fijos',n:'Gastos fijos'},{id:'proveedores',n:'Proveedores',bd:(D.prv.filter(p=>provVencido(p.id).length).length+D.ppg.filter(x=>pideFact(x)).length)||''},{id:'mant',n:'Mantenimiento',bd:(D.mpg.filter(p=>p.estado==='pendiente').length+D.mrd.filter(r=>r.estado==='enviada').length)||''},{id:'sueldos',n:'Sueldos',bd:(Object.values(D.liq).filter(l=>l.estado==='enviada').reduce((t,l)=>t+liqPendientes(l).length,0)+D.lfin.filter(f=>lfinFalta(f)>=1).length+adcPend().length)||''},{id:'cheques',n:'Cheques',bd:chqAlerta().length||''},{id:'vdir',n:'Venta por afuera',bd:(vdParaConf().length+vdVencidos().filter(x=>!vdACargo(x.c)).length+vdInformados().length)||''},{id:'meses',n:'Meses'},{id:'config',n:'Cuentas y %'},{id:'mensajes',n:'Mensajes',bd:noLeidos()||''}];
+  return[{id:'cierres',n:'Cierres',bd:pend||''},{id:'cajas',n:'Cajas y bancos'},{id:'gastos',n:'Gastos y movimientos'},{id:'impuestos',n:'Impuestos'},{id:'vouchers',n:'Vouchers'},{id:'prestamos',n:'Préstamos'},{id:'fijos',n:'Gastos fijos'},{id:'proveedores',n:'Proveedores',bd:(D.prv.filter(p=>provVencido(p.id).length).length+D.ppg.filter(x=>pideFact(x)).length)||''},{id:'mant',n:'Mantenimiento',bd:(D.mpg.filter(p=>p.estado==='pendiente').length+D.mrd.filter(r=>r.estado==='enviada').length)||''},{id:'sueldos',n:'Sueldos',bd:(Object.values(D.liq).filter(l=>l.estado==='enviada').reduce((t,l)=>t+liqPendientes(l).length,0)+D.lfin.filter(f=>lfinFalta(f)>=1).length+adcPend().length)||''},{id:'cheques',n:'Cheques',bd:chqAlerta().length||''},{id:'vdir',n:'Venta por afuera',bd:(vdParaConf().length+vdVencidos().filter(x=>!vdACargo(x.c)).length+vdInformados().length)||''},...(iaHabilitada('admin')?[{id:'ia',n:'🤖 Asistente'}]:[]),{id:'meses',n:'Meses'},{id:'config',n:'Cuentas y %'},{id:'mensajes',n:'Mensajes',bd:noLeidos()||''}];
 }
 function admBody(){
   if(CD&&CD_MODE==='adm')return cierreForm();
-  switch(tab){case'vdir':return vdHTML();case'cheques':return chqHTML();case'sueldos':return admSueldos();case'cajas':return admCajas();case'gastos':return admGastos();case'bancos':return admCajas();case'impuestos':return admImpuestos();case'vouchers':return admVouchers();case'prestamos':return admPrestamos();case'fijos':return admFijos();case'meses':return admMeses();case'config':if(!SEQ)DB.get('seq:planilla').then(x=>{SEQ=x||{prox:1};if(tab==='config')render()});return admConfig();case'proveedores':return admProveedores();case'mant':return admMant();case'mensajes':return mensajesHTML();default:return admCierres()}
+  switch(tab){case'ia':return iaHTML();case'vdir':return vdHTML();case'cheques':return chqHTML();case'sueldos':return admSueldos();case'cajas':return admCajas();case'gastos':return admGastos();case'bancos':return admCajas();case'impuestos':return admImpuestos();case'vouchers':return admVouchers();case'prestamos':return admPrestamos();case'fijos':return admFijos();case'meses':return admMeses();case'config':if(!SEQ)DB.get('seq:planilla').then(x=>{SEQ=x||{prox:1};if(tab==='config')render()});return admConfig();case'proveedores':return admProveedores();case'mant':return admMant();case'mensajes':return mensajesHTML();default:return admCierres()}
 }
 function mesSelect(onch,soloAbiertos){
   const ms=new Set([...D.mes.map(x=>x.id),mesDe(hoy()),SEL.mes]);
@@ -4787,7 +5070,7 @@ async function gfGuardar(){
       const p={id:g.id||uid(),pctDeb:esBanco(g.cuenta)?n(ADM.debitoPagos):0,mes:g.mes,fecha:g.fecha,cuenta:g.cuenta,monto:n(g.monto),negocio:g.negocio,detalle:g.concepto,sentido:g.tipo==='prestamo_dado'?'dado':'recibido',estado:'pendiente',ts:new Date().toISOString()};
       await DB.set('pre:'+p.id,p);D.pre=D.pre.filter(x=>x.id!==p.id);D.pre.push(p);
     }else{
-      const x={id:g.id||uid(),pctDeb:esBanco(g.cuenta)?n(ADM.debitoPagos):0,tipo:g.tipo,mes:g.mes,fecha:g.fecha,cuenta:g.cuenta,monto:n(g.monto),proveedor:g.tipo==='anticipo'?(emp(g.empId)||{}).nombre:g.proveedor,concepto:g.concepto,categoria:g.tipo==='gasto'?g.categoria:'',sucursal:g.tipo==='gasto'?g.sucursal:'',fijoId:g.tipo==='gasto'?g.fijoId:'',factura:g.tipo==='gasto'?!!g.factura:true,fotoId,empId:g.empId||'',destino:g.tipo==='transfer'?g.destino:'',ts:new Date().toISOString()};if(g.vdId&&x.tipo==='gasto')x.vdId=g.vdId;
+      const x={id:g.id||uid(),pctDeb:esBanco(g.cuenta)?n(ADM.debitoPagos):0,tipo:g.tipo,mes:g.mes,fecha:g.fecha,cuenta:g.cuenta,monto:n(g.monto),proveedor:g.tipo==='anticipo'?(emp(g.empId)||{}).nombre:g.proveedor,concepto:g.concepto,categoria:g.tipo==='gasto'?g.categoria:'',sucursal:g.tipo==='gasto'?g.sucursal:'',fijoId:g.tipo==='gasto'?g.fijoId:'',factura:g.tipo==='gasto'?!!g.factura:true,fotoId,empId:g.empId||'',destino:g.tipo==='transfer'?g.destino:'',ts:new Date().toISOString()};if(g.vdId&&x.tipo==='gasto')x.vdId=g.vdId;if(g.ia)x.ia=true;
       if(g.id&&g._mesOrig&&g._mesOrig!==x.mes){await DB.del('mov:'+g._mesOrig+':'+x.id);D.mov[g._mesOrig]=(D.mov[g._mesOrig]||[]).filter(y=>y.id!==x.id)}
       await DB.set('mov:'+x.mes+':'+x.id,x);await loadMonth(x.mes);D.mov[x.mes]=(D.mov[x.mes]||[]).filter(y=>y.id!==x.id);D.mov[x.mes].push(x);
       if(x.tipo==='pase'){x.mesDestino=g.mesDestino;x.destino=g.destino;x.pctDeb=0;await DB.set('mov:'+x.mes+':'+x.id,x);
@@ -4819,7 +5102,7 @@ function admGastos(){
   return`<div class="row" style="margin-bottom:12px"><h2 class="sec sp" style="margin:0">Gastos y movimientos</h2>${mesSelect('setMes(this.value)')}<button class="btn y" onclick="gfNuevo()">+ Nuevo</button></div>
   <div class="row" style="margin-bottom:10px"><div class="seg">${[['todos','Todos'],['gasto','Gastos'],['sinfac','Sin factura'],['anticipo','Anticipos'],['transfer','Transferencias'],['ganancia','Ganancia']].map(([k,t])=>`<button class="${GFILT===k?'on':''}" onclick="GFILT='${k}';render()">${t}</button>`).join('')}</div></div>
   <div class="card">${ls.length?`<div class="tw"><table class="t"><thead><tr><th>Fecha</th><th>Tipo</th><th>Proveedor / detalle</th><th>Cuenta</th><th>Sucursal</th><th class="r">Monto</th><th>Factura</th><th></th></tr></thead><tbody>
-  ${ls.map(x=>`<tr><td>${fFecha(x.fecha)}</td><td class="sm">${esc(tn(x.tipo))}${x.fijoId?' <span class="pill p-n">Fijo</span>':''}${x.vdId?` <span class="pill p-i">Venta por afuera N° ${esc(String((D.vd.find(v=>v.id===x.vdId)||{}).nro||''))}</span>`:''}</td><td><b>${esc(x.proveedor||'')}</b><div class="xs mut">${esc(x.concepto||'')} ${x.categoria?'· '+esc(x.categoria):''}</div></td><td class="sm">${esc(cuentaNom(x.cuenta))}${x.tipo==='transfer'?' → '+esc(cuentaNom(x.destino)):''}</td><td class="sm">${x.tipo==='gasto'?esc(sucNom(x.sucursal)):''}</td><td class="r num b">${money(x.monto)}</td><td>${x.tipo==='gasto'?`<button class="pill ${x.factura?'p-ok':'p-bad'}" style="border:none" onclick="gfFactura('${m}','${x.id}')">${x.factura?'Sí':'No'}</button>`:''}${x.fotoId?` <button class="lnk" onclick="verFotoId('${x.fotoId}')">ver</button>`:''}</td><td class="r" style="white-space:nowrap">${x.mant?'<span class="xs mut">Mantenimiento</span>':`<button class="btn sm o" onclick="gfEditar('${m}','${x.id}')">✎</button> <button class="btn sm o" onclick="gfBorrar('${m}','${x.id}')">🗑</button>`}</td></tr>`).join('')}
+  ${ls.map(x=>`<tr><td>${fFecha(x.fecha)}</td><td class="sm">${esc(tn(x.tipo))}${x.fijoId?' <span class="pill p-n">Fijo</span>':''}${x.vdId?` <span class="pill p-i">Venta por afuera N° ${esc(String((D.vd.find(v=>v.id===x.vdId)||{}).nro||''))}</span>`:''}${x.ia?' <span class="pill p-n" title="Lo completó el asistente">🤖</span>':''}</td><td><b>${esc(x.proveedor||'')}</b><div class="xs mut">${esc(x.concepto||'')} ${x.categoria?'· '+esc(x.categoria):''}</div></td><td class="sm">${esc(cuentaNom(x.cuenta))}${x.tipo==='transfer'?' → '+esc(cuentaNom(x.destino)):''}</td><td class="sm">${x.tipo==='gasto'?esc(sucNom(x.sucursal)):''}</td><td class="r num b">${money(x.monto)}</td><td>${x.tipo==='gasto'?`<button class="pill ${x.factura?'p-ok':'p-bad'}" style="border:none" onclick="gfFactura('${m}','${x.id}')">${x.factura?'Sí':'No'}</button>`:''}${x.fotoId?` <button class="lnk" onclick="verFotoId('${x.fotoId}')">ver</button>`:''}</td><td class="r" style="white-space:nowrap">${x.mant?'<span class="xs mut">Mantenimiento</span>':`<button class="btn sm o" onclick="gfEditar('${m}','${x.id}')">✎</button> <button class="btn sm o" onclick="gfBorrar('${m}','${x.id}')">🗑</button>`}</td></tr>`).join('')}
   <tr class="tot"><td colspan="5">Total</td><td class="r">${money(sum(ls))}</td><td colspan="2"></td></tr></tbody></table></div>`:'<div class="empty">No hay movimientos.</div>'}</div>
   <p class="xs mut">Las comisiones e impuestos de los cobros con banco se ven en la pestaña Impuestos. Los préstamos entre negocios se ven en la pestaña Préstamos.</p>`;
 }
@@ -5224,7 +5507,7 @@ const OWN_MOD=[
   {id:'plata',n:'Plata',ic:'plata',subs:[['cajames','Cajas del mes'],['ahorro','Caja de ahorro'],['prestamos','Préstamos a otros negocios'],['vdir','Venta por afuera'],['cheques','Cheques'],['cuadre','Cuadre de cuentas'],['control','Cierres de turno']]},
   {id:'areas',n:'Áreas',ic:'tablero',subs:[['areas','Tablero'],['gerencia','Gerencia'],['personal','Personal'],['contrat','Contrataciones'],['compras','Abastecimiento y stock'],['calidad','Calidad'],['mant','Mantenimiento'],['marketing','Marketing'],['carta','Carta']]},
   {id:'mensajes',n:'Mensajes',ic:'mensajes',subs:[['mensajes','Mensajes']]},
-  {id:'config',n:'Configuración',ic:'config',subs:[['config','Configuración']]}];
+  {id:'config',n:'Configuración',ic:'config',subs:[['config','Configuración'],['ia','Asistente IA']]}];
 /* pestañas que viven dentro de otra (misma sub-pestaña) */
 const OWN_ALIAS={rrhh:'personal',stockctl:'compras',plata:'cajames',vdia:'ventas'};
 const OWN_ULT={};
@@ -5402,7 +5685,7 @@ function ownTabsViejo(){
   return[{id:'gerencia',n:'Gerencia',bd:S&&S.role==='gerente'?(CFG.sucursales.filter(s=>s.id!=='std').map(gHoySuc).filter(x=>x.sem==='rojo').length||''):''},{id:'resumen',n:'Resumen'},{id:'reporte',n:'Reporte mensual'},...(S&&S.role==='dueno'?[{id:'comp',n:'Comparativo'}]:[]),{id:'ventas',n:'Ventas'},{id:'gastos',n:'Gastos'},{id:'sucursales',n:'Sucursales'},{id:'plata',n:'Plata'},{id:'ahorro',n:'Cajas de ahorro'},{id:'control',n:'Control'},{id:'personal',n:'Personal',bd:ant||''},{id:'rrhh',n:'RRHH'},...(S&&S.role==='dueno'?[{id:'contrat',n:'Contrataciones',bd:ctPendDue()||''}]:[]),{id:'compras',n:'Abastecimiento'},{id:'stockctl',n:'Control de stock',bd:skcPend().length||''},{id:'calidad',n:'Calidad'},{id:'mant',n:'Mantenimiento',bd:D.mtt.filter(mtVencida).length||''},{id:'marketing',n:'Marketing',bd:(D.mkc.filter(mkAtrasada).length+(S&&S.role==='dueno'?mkAutPend().length:0))||''},{id:'carta',n:'Carta'},{id:'vdir',n:'Venta por afuera',bd:(vdPendSalida().length+vdMisVencidos().length)||''},...(S&&S.role==='dueno'?[{id:'cheques',n:'Cheques',bd:chqAlerta().length||''}]:[]),{id:'mensajes',n:'Mensajes',bd:noLeidos()||''},{id:'config',n:'Configuración'}].filter(t=>!esGer()||!GER_OCULTO.includes(t.id));
 }
 function ownBody(){if(esDueMenu()){if(tab==='plata')tab='cajames';if(tab==='resumen'||ownSubDe(tab)===tab||OWN_ALIAS[tab])return ownSubBar()+ownDoble()+ownBodyViejo()}return ownBodyViejo()}
-function ownBodyViejo(){if(esGer()&&GER_OCULTO.includes(tab))tab='gerencia';if(esGer()&&tab==='reporte')return ownReporteGer();if(esGer()&&tab==='sucursales')return ownSucursalesGer();switch(tab){case'reporte':return ownReporte();case'cajames':return S.role==='dueno'?ownCajasMes():ownResumen();case'prestamos':return S.role==='dueno'?ownPrestamos():ownResumen();case'cuadre':return S.role==='dueno'?ownCuadre():ownResumen();case'contrat':return S.role==='dueno'?ctHTML():ownResumen();case'vdir':return vdHTML();case'areas':return S.role==='dueno'?ownAreas():ownResumen();case'resumen':return S.role==='dueno'?ownInicio():ownResumen();case'comp':if(S.role!=='dueno')return ownResumen();setTimeout(()=>cmpGuardarMesCerrado(),50);return cmpHTML();case'vdia':return vdiaHTML();case'ventas':return ownVentas();case'gastos':return ownGastos();case'sucursales':return ownSucursales();case'plata':return ownPlata();case'ahorro':return ownAhorro();case'control':return ownControl();case'personal':return ownPersonal();case'rrhh':return`<div class="seg" style="margin-bottom:14px">${rrhhTabs().filter(t=>t.id!=='mensajes'&&!(t.id==='contrat'&&esGer())).map(t=>`<button class="${RTAB===t.id?'on':''}" onclick="RTAB='${t.id}';render()">${t.n}${t.bd?` <span class="bd">${t.bd}</span>`:''}</button>`).join('')}</div>${rrhhBody(RTAB)}`;case'compras':return comprasBodyOwn();case'stockctl':return gerStockHTML();case'calidad':return calidadOwn();case'gerencia':return gerencia();case'mant':return mantOwn();case'marketing':return mktOwn();case'carta':return cartaHTML();case'cheques':return S.role==='dueno'?chqHTML():ownResumen();case'mensajes':return mensajesHTML();case'config':return ownConfig();default:return ownResumen()}}
+function ownBodyViejo(){if(esGer()&&GER_OCULTO.includes(tab))tab='gerencia';if(esGer()&&tab==='reporte')return ownReporteGer();if(esGer()&&tab==='sucursales')return ownSucursalesGer();switch(tab){case'reporte':return ownReporte();case'cajames':return S.role==='dueno'?ownCajasMes():ownResumen();case'prestamos':return S.role==='dueno'?ownPrestamos():ownResumen();case'cuadre':return S.role==='dueno'?ownCuadre():ownResumen();case'contrat':return S.role==='dueno'?ctHTML():ownResumen();case'vdir':return vdHTML();case'areas':return S.role==='dueno'?ownAreas():ownResumen();case'resumen':return S.role==='dueno'?ownInicio():ownResumen();case'comp':if(S.role!=='dueno')return ownResumen();setTimeout(()=>cmpGuardarMesCerrado(),50);return cmpHTML();case'vdia':return vdiaHTML();case'ventas':return ownVentas();case'gastos':return ownGastos();case'sucursales':return ownSucursales();case'plata':return ownPlata();case'ahorro':return ownAhorro();case'control':return ownControl();case'personal':return ownPersonal();case'rrhh':return`<div class="seg" style="margin-bottom:14px">${rrhhTabs().filter(t=>t.id!=='mensajes'&&!(t.id==='contrat'&&esGer())).map(t=>`<button class="${RTAB===t.id?'on':''}" onclick="RTAB='${t.id}';render()">${t.n}${t.bd?` <span class="bd">${t.bd}</span>`:''}</button>`).join('')}</div>${rrhhBody(RTAB)}`;case'compras':return comprasBodyOwn();case'stockctl':return gerStockHTML();case'calidad':return calidadOwn();case'gerencia':return gerencia();case'mant':return mantOwn();case'marketing':return mktOwn();case'carta':return cartaHTML();case'cheques':return S.role==='dueno'?chqHTML():ownResumen();case'mensajes':return mensajesHTML();case'ia':return S.role==='dueno'?iaPanelHTML():'';case'config':return ownConfig();default:return ownResumen()}}
 /* ===================================================================== CHEQUES Y PAGOS (dueños; los de Havanna también Administración) */
 const CHQ_DEF={cuentas:['SOLMAJU (Havanna) · Banco Nación'],negocios:['Havanna','Padel One','Club Outdoor','Personal'],aviso:3};
 let CHQC=null,CHQV='cal',CHQM=null,CHQF={neg:'',cta:'',est:'pend'},CHQN=null;
@@ -5426,6 +5709,8 @@ const chqPill=x=>{const[c,t]=CHQ_EST[chqEst(x)];return`<span class="pill ${c}">$
 const chqReal=x=>x.debito&&x.debito.monto!=null?n(x.debito.monto):n(x.monto);
 const CHQ_FORMAS={cheque:'Cheque',cuota:'Cuota de crédito / préstamo'};
 const chqForma=x=>x.forma==='cuota'?'cuota':'cheque';
+function chqCtaSel(id,val,onch){const L=chqCtaList([val]);return`<select class="in" id="${id}" onchange="const o=document.getElementById('${id}-o');o.style.display=this.value==='__otra'?'':'none';if(this.value==='__otra')o.focus();${onch||''}">${L.map(v=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(v)}</option>`).join('')}<option value="__otra">✏️ Escribir otra…</option></select><input class="in" id="${id}-o" style="display:none;margin-top:6px" placeholder="Escribí la cuenta, ej.: Préstamo Banco Nación" oninput="${onch?onch.replace(/this\.value/g,'this.value'):''}">`}
+const chqCtaVal=id=>{const s=document.getElementById(id);if(!s)return'';return s.value==='__otra'?document.getElementById(id+'-o').value.trim():s.value};
 const chqCtaList=(extra)=>{const c=chqCfg();return[...new Set([...(c.cuentas||[]),...(D.chq||[]).map(x=>x.cuenta),...(extra||[])].filter(Boolean))]};
 const chqAlerta=()=>(D.chq||[]).filter(x=>['vencido','hoy','pronto'].includes(chqEst(x)));
 const chqNeg=x=>x.neg+(x.neg==='Havanna'?' · '+(x.suc&&x.suc!=='general'?suc(x.suc).nombre:'General'):'');
@@ -5476,7 +5761,7 @@ function chqNuevoHTML(){const x=CHQN,c=chqCfg();const neg=[...new Set([...c.nego
    <div class="fld"><label class="f">Corresponde a</label><select class="in" onchange="CHQN.neg=this.value;render()">${neg.map(v=>`<option ${x.neg===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
    ${x.neg==='Havanna'?`<div class="fld"><label class="f">Sucursal</label><select class="in" onchange="CHQN.suc=this.value"><option value="general">General</option>${CFG.sucursales.map(s=>`<option value="${s.id}" ${x.suc===s.id?'selected':''}>${esc(s.nombre)}</option>`).join('')}</select><div class="xs mut" style="margin-top:4px">Los de Havanna también los ve Administración para registrar el débito.</div></div>`:'<div></div>'}
    <div class="fld"><label class="f">Tipo</label><select class="in" onchange="CHQN.forma=this.value">${Object.entries(CHQ_FORMAS).map(([k,v])=>`<option value="${k}" ${(x.forma||'cheque')===k?'selected':''}>${v}</option>`).join('')}</select></div>
-   <div class="fld"><label class="f">Cuenta emisora (de dónde sale)</label><input class="in" list="cn-cl" value="${esc(x.cuenta)}" placeholder="Elegí o escribí una nueva" oninput="CHQN.cuenta=this.value"><datalist id="cn-cl">${chqCtaList().map(v=>`<option value="${esc(v)}">`).join('')}</datalist></div>
+   <div class="fld"><label class="f">Cuenta emisora (de dónde sale)</label>${chqCtaSel('cn-c',x.cuenta||'',"CHQN.cuenta=chqCtaVal('cn-c');")}</div>
    <div class="fld"><label class="f">Monto total</label><input class="in money" inputmode="decimal" value="${esc(x.total)}" oninput="CHQN.total=this.value"></div></div></div>
   <div class="card"><h3>Cómo se paga</h3><div class="seg" style="margin-bottom:10px">${[['dias','Cheques a días (0-30-60-90)'],['mensual','Cuotas mensuales']].map(([i,t])=>`<button class="${x.modo===i?'on':''}" onclick="CHQN.modo='${i}';render()">${t}</button>`).join('')}</div>
    <div class="grid g3"><div class="fld"><label class="f">${x.modo==='dias'?'Fecha desde':'Primera cuota'}</label>${inp('base','','date')}</div>
@@ -5486,7 +5771,7 @@ function chqNuevoHTML(){const x=CHQN,c=chqCfg();const neg=[...new Set([...c.nego
   ${x.items.length?`<div class="card"><h3>Cheques (${x.items.length})</h3>${x.items.map((it,i)=>`<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px"><div class="row" style="margin-bottom:6px"><b class="sm sp">Cheque ${i+1} de ${x.items.length}</b><button class="btn o sm" onclick="CHQN.items.splice(${i},1);render()" aria-label="Quitar cheque ${i+1}">✕</button></div><div class="grid g3"><div class="fld" style="margin:0"><label class="f">Fecha de pago</label><input class="in" type="date" value="${it.fecha}" onchange="CHQN.items[${i}].fecha=this.value"></div><div class="fld" style="margin:0"><label class="f">Monto</label><input class="in money" inputmode="decimal" value="${esc(it.monto)}" oninput="CHQN.items[${i}].monto=this.value" onchange="render()"></div><div class="fld" style="margin:0"><label class="f">N° de cheque</label><input class="in" value="${esc(it.nro)}" oninput="CHQN.items[${i}].nro=this.value"></div></div></div>`).join('')}
    <div class="row" style="margin-top:8px"><button class="btn o sm" onclick="CHQN.items.push({fecha:CHQN.items.length?CHQN.items[CHQN.items.length-1].fecha:hoy(),monto:'',nro:''});render()">+ Agregar cheque</button><span class="sp"></span><span class="sm">Suma: <b class="num">${money(sm)}</b>${tot&&Math.abs(sm-tot)>=1?` <span class="pill p-w">no coincide con el total (${money(tot)})</span>`:''}</span></div>
    <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn o" onclick="CHQN=null;render()">Cancelar</button><button class="btn y" onclick="chqGuardarPlan()">Guardar ${x.items.length} cheque(s)</button></div></div>`:''}`}
-async function chqGuardarPlan(){const x=CHQN;if(!x.prov.trim())return toast('Falta a quién se le paga',true);x.cuenta=String(x.cuenta||'').trim();if(!x.cuenta)return toast('Elegí la cuenta emisora',true);if(!x.items.length)return toast('Armá los cheques primero',true);
+async function chqGuardarPlan(){const x=CHQN;if(!x.prov.trim())return toast('Falta a quién se le paga',true);x.cuenta=chqCtaVal('cn-c')||String(x.cuenta||'').trim();if(!x.cuenta)return toast('Elegí la cuenta emisora',true);if(!x.items.length)return toast('Armá los cheques primero',true);
   for(const it of x.items){if(!it.fecha)return toast('Hay un cheque sin fecha',true);if(!(n(parseNum(String(it.monto)))>0))return toast('Hay un cheque sin monto',true)}
   const plan=uid(),k=x.items.length;await safe(async()=>{for(let i=0;i<k;i++){const it=x.items[i];const c={id:uid(),plan,forma:x.forma==='cuota'?'cuota':'cheque',prov:x.prov.trim(),concepto:x.concepto.trim(),neg:x.neg,suc:x.neg==='Havanna'?x.suc:'',cuenta:x.cuenta,fecha:it.fecha,monto:n(parseNum(String(it.monto))),nro:String(it.nro||'').trim(),cuota:k>1?(i+1)+'/'+k:'',estado:'pendiente',por:S.nombre||'Dueños',ts:new Date().toISOString()};await DB.set('chq:'+c.id,c);D.chq.push(c)}
     D.chq.sort((a,b)=>a.fecha<b.fecha?-1:1)},k+' cheque(s) guardados');CHQN=null;render()}
@@ -5534,11 +5819,11 @@ async function chqMarcar(id,est){const x=D.chq.find(y=>y.id===id);if(!x)return;i
 function chqEditar(id){const x=D.chq.find(y=>y.id===id);const c=chqCfg();closeModal();
   modal('Editar · '+x.prov,`<div class="fld"><label class="f">Tipo</label><select class="in" id="ce-t">${Object.entries(CHQ_FORMAS).map(([k,v])=>`<option value="${k}" ${chqForma(x)===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="grid g2"><div class="fld"><label class="f">A quién se le paga</label><input class="in" id="ce-prov" value="${esc(x.prov)}"></div><div class="fld"><label class="f">Concepto</label><input class="in" id="ce-con" value="${esc(x.concepto||'')}"></div>
    <div class="fld"><label class="f">Fecha de pago</label><input class="in" type="date" id="ce-f" value="${x.fecha}"></div><div class="fld"><label class="f">Monto</label><input class="in money" id="ce-m" inputmode="decimal" value="${x.monto}"></div>
-   <div class="fld"><label class="f">N° de cheque / referencia</label><input class="in" id="ce-n" value="${esc(x.nro||'')}"></div><div class="fld"><label class="f">Cuenta emisora (de dónde sale)</label><input class="in" id="ce-c" list="ce-cl" value="${esc(x.cuenta||'')}" placeholder="Elegí o escribí una nueva"><datalist id="ce-cl">${chqCtaList([x.cuenta]).map(v=>`<option value="${esc(v)}">`).join('')}</datalist></div>
+   <div class="fld"><label class="f">N° de cheque / referencia</label><input class="in" id="ce-n" value="${esc(x.nro||'')}"></div><div class="fld"><label class="f">Cuenta emisora (de dónde sale)</label>${chqCtaSel('ce-c',x.cuenta||'')}</div>
    <div class="fld"><label class="f">Corresponde a</label><select class="in" id="ce-g">${[...new Set([...c.negocios,x.neg])].map(v=>`<option ${x.neg===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div><div class="fld"><label class="f">Sucursal (si es Havanna)</label><select class="in" id="ce-s"><option value="general">General</option>${CFG.sucursales.map(s=>`<option value="${s.id}" ${x.suc===s.id?'selected':''}>${esc(s.nombre)}</option>`).join('')}</select></div></div>
    ${x.estado==='pagado'?`<p class="xs mut">Ya está debitado${x.debito&&x.debito.monto!=null?' por '+money(x.debito.monto):''}: cambiar el monto acá no cambia lo que ya se descontó. Para corregir el débito, tocá "Volver a pendiente" y marcalo de nuevo.</p>`:''}
    <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn y" onclick="chqEditGuardar('${id}')">Guardar</button></div>`)}
-async function chqEditGuardar(id){const x=D.chq.find(y=>y.id===id);const m=n(parseNum($('#ce-m').value));if(!(m>0))return toast('Falta el monto',true);if(!$('#ce-f').value)return toast('Falta la fecha',true);const cta=$('#ce-c').value.trim();if(!cta)return toast('Poné la cuenta emisora',true);
+async function chqEditGuardar(id){const x=D.chq.find(y=>y.id===id);const m=n(parseNum($('#ce-m').value));if(!(m>0))return toast('Falta el monto',true);if(!$('#ce-f').value)return toast('Falta la fecha',true);const cta=chqCtaVal('ce-c');if(!cta)return toast('Poné la cuenta emisora',true);
   await safe(async()=>{x.forma=$('#ce-t').value;x.prov=$('#ce-prov').value.trim()||x.prov;x.concepto=$('#ce-con').value.trim();x.fecha=$('#ce-f').value;x.monto=m;x.nro=$('#ce-n').value.trim();x.cuenta=cta;x.neg=$('#ce-g').value;x.suc=x.neg==='Havanna'?$('#ce-s').value:'';x.ts2=new Date().toISOString();await DB.set('chq:'+x.id,x);D.chq.sort((a,b)=>a.fecha<b.fecha?-1:1)},'Guardado');closeModal();render()}
 function chqConfig(){const c=chqCfg();modal('Cuentas y negocios',`<div class="fld"><label class="f">Cuentas emisoras (una por línea)</label><textarea class="in" id="cc-c">${esc(c.cuentas.join('\n'))}</textarea></div><div class="fld"><label class="f">A quién puede corresponder (una por línea)</label><textarea class="in" id="cc-n">${esc(c.negocios.join('\n'))}</textarea></div><div class="fld"><label class="f">Avisar con cuántos días de anticipación</label><input class="in" inputmode="numeric" id="cc-a" value="${c.aviso}"></div><div class="row"><span class="sp"></span><button class="btn y" onclick="chqConfigGuardar()">Guardar</button></div>`)}
 async function chqConfigGuardar(){const L=id=>[...new Set($(id).value.split('\n').map(s=>s.trim()).filter(Boolean))];const cu=L('#cc-c'),ne=L('#cc-n');if(!cu.length||!ne.length)return toast('Tiene que haber al menos una cuenta y un negocio',true);if(!ne.includes('Havanna'))ne.unshift('Havanna');
@@ -6292,5 +6577,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-01a -->
+<!-- version 2026-12-02a -->
 </html>
