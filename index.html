@@ -5030,6 +5030,20 @@ function cajasHTML(m){
 }
 function verLibro(m,cta){const L=ledger(m).filter(e=>e.cuenta===cta);let acc=0;
   modal(`${cta.startsWith('i:')?{'i:gastos':'Gastos de caja','i:anticipos':'Vales (anticipos de sueldo)','i:roturas':'Vales por roturas','i:vouchers':'Vouchers'}[cta]:cuentaNom(cta)} · ${mesNom(m)}`,L.length?`<div class="tw"><table class="t"><thead><tr><th>Fecha</th><th>Concepto</th><th class="r">Monto</th><th class="r">Saldo</th></tr></thead><tbody>${L.map(e=>{acc+=e.monto;return`<tr><td>${fFecha(e.fecha)}</td><td class="sm">${esc(e.concepto)}</td><td class="r num ${e.monto<0?'dn':''}">${money(e.monto)}</td><td class="r num">${money(acc)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Sin movimientos.</div>')}
+/* plata del mes siguiente que todavía no se abrió: lo que sobra en un banco es de ese mes y no se usa */
+var SIG={m:null,cie:null,cargando:false};
+function mesSigSinAbrir(m){const ab=mesesAbiertos();if(ab[ab.length-1]!==m)return null;const sg=mesNext(m);if(mesDe(hoy())<sg)return null;if(ab.includes(sg)||(D.mes||[]).some(x=>x.id===sg))return null;return sg}
+function sigCargar(sg){if(SIG.cargando||SIG.m===sg)return;SIG.m=sg;SIG.cie=null;SIG.cargando=true;
+  DB.list('cie:'+sg+':').then(l=>{SIG.cie=Array.isArray(l)?l:[]}).catch(()=>{SIG.cie=[]}).finally(()=>{SIG.cargando=false;try{if(typeof tab!=='undefined'&&tab==='cajas')render()}catch(e){}})}
+function sigCobros(cta){let t=0,k=0;(SIG.cie||[]).filter(c=>c&&c.estado!=='anulado').forEach(c=>{try{const o=calc(c).cuentas[cta];if(o&&(o.neto||o.bruto)){t+=n(o.neto);k++}}catch(e){}});return{t:Math.round(t*100)/100,k}}
+function sigHTML(m,cta,R){const sg=mesSigSinAbrir(m);if(!sg||!R.re||R.dif==null)return'';sigCargar(sg);
+  const deM=Math.min(R.queda,R.dh),deS=Math.max(0,R.dif),c=SIG.cie?sigCobros(cta):null,sinExp=c?Math.round((deS-c.t)*100)/100:null;
+  return`<div class="al i" style="margin-top:10px;display:block"><b>${mesNom(sg)} todavía no está abierto.</b> De lo que hay en la cuenta:
+   <div class="grid g2" style="margin-top:8px"><div><div class="xs mut">Es de ${mesNom(m)}</div><div class="b num" style="font-size:18px">${money(deM)}</div></div>
+   <div><div class="xs mut">Es de ${mesNom(sg)} · no usar para pagar ${mesNom(m)}</div><div class="b num" style="font-size:18px">${money(deS)}</div></div></div>
+   ${R.dif<=-1?`<div class="xs" style="margin-top:6px">Falta plata de ${mesNom(m)}: puede haber acreditaciones pendientes o movimientos sin cargar.</div>`:''}
+   ${c?`<div class="xs" style="margin-top:6px">Cobros de ${mesNom(sg)} por esta cuenta en los cierres de turno ya enviados: <b>${money(c.t)}</b> (${c.k} cierre${c.k===1?'':'s'}).${deS>=1&&Math.abs(sinExp)>=1?` ${sinExp>0?'Sobran':'Faltan'} ${money(Math.abs(sinExp))} contra esos cierres: pueden ser acreditaciones de ${mesNom(m)} que todavía no entraron, cierres sin enviar o movimientos sin cargar.`:''}</div>`:'<div class="xs mut" style="margin-top:6px">Buscando los cierres de '+mesNom(sg)+'…</div>'}
+  </div>`}
 function repartoHTML(m,cta,esEf){const R=reparto(m,cta);const otros=R.otros.filter(x=>Math.abs(x.v)>=1);
   if(R.enOtro)return`<div class="grid g3" style="margin-top:12px">
    <div style="cursor:pointer" onclick="verLibro('${m}','${cta}')"><div class="xs mut">Debe haber · ${mesNom(m)}</div><div class="b num" style="font-size:20px">${money(R.dh)}</div><div class="xs" style="color:var(--blue)">Ver movimientos</div></div>
@@ -5039,8 +5053,8 @@ function repartoHTML(m,cta,esEf){const R=reparto(m,cta);const otros=R.otros.filt
    <div style="cursor:pointer" onclick="verLibro('${m}','${cta}')"><div class="xs mut">Debe haber · ${mesNom(m)}</div><div class="b num" style="font-size:20px">${money(R.dh)}</div><div class="xs" style="color:var(--blue)">Ver movimientos</div></div>
    <div><div class="xs mut">${esEf?'Contado en la caja de '+mesNom(m):'Total en la cuenta'}</div><div class="b num" style="font-size:20px">${R.re?money(R.re.monto):'—'}</div><div class="xs mut">${R.re?(esEf?'Contado ':'Cargado ')+fHora(R.re.ts):(esEf?'Todavía no se contó':'Cargalo abajo')}</div>
     ${R.re&&(R.aho||otros.length)?`<div class="xs" style="margin-top:6px">${R.aho?`− Caja de ahorro dueños ${money(R.aho)}<br>`:''}${otros.map(x=>`− ${mesNom(x.m)} ${money(x.v)}<br>`).join('')}<b>= Corresponde a ${mesNom(m)}: ${money(R.queda)}</b></div>`:''}</div>
-   <div><div class="xs mut">Diferencia</div><div class="b num ${R.dif!=null&&R.dif<=-1?'dn':''}" style="font-size:20px">${R.dif==null?'—':money(R.dif)}</div><div class="xs mut">${R.dif==null?'':Math.abs(R.dif)<1?'Cuadra':R.dif<0?'Falta plata':'Sobra plata'}${esEf?'':' · puede haber acreditaciones pendientes'}</div></div>
-  </div>`}
+   <div><div class="xs mut">Diferencia</div><div class="b num ${R.dif!=null&&R.dif<=-1?'dn':''}" style="font-size:20px">${R.dif==null?'—':money(R.dif)}</div><div class="xs mut">${R.dif==null?'':Math.abs(R.dif)<1?'Cuadra':R.dif<0?'Falta plata':(!esEf&&mesSigSinAbrir(m)?'Sobra: es de '+mesNom(mesSigSinAbrir(m)):'Sobra plata')}${esEf?'':' · puede haber acreditaciones pendientes'}</div></div>
+  </div>${esEf?'':sigHTML(m,cta,R)}`}
 function pillDif(d,txt){return d==null?`<span class="pill p-n">${txt}</span>`:Math.abs(d)<1?'<span class="pill p-ok">Cuadra</span>':`<span class="pill p-w">Diferencia ${money(d)}</span>`}
 function admCajas(){
   const m=SEL.mes,s=saldos(m),vPend=D.vou.filter(v=>v.estado==='pendiente'&&mesDe(v.fecha)===m),activo=mesesConPlata().includes(m);
@@ -6641,5 +6655,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-02b -->
+<!-- version 2026-12-02c -->
 </html>
