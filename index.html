@@ -1320,8 +1320,8 @@ function empBody(){const sid=empSucHoy();const e=emp(S.empId)||{};const nom=esc(
 
 /* ===================================================================== RRHH */
 let RTAB='empleados',RSUC='todas',EMPF=null;
-function rrhhTabs(){const sol=D.ant.filter(a=>a.estado==='solicitado').length;const nh=novedadesDia(hoy()).filter(x=>x.grave).length;return[{id:'novedades',n:'Novedades',bd:nh||''},{id:'tablero',n:'Tablero'},{id:'turnos',n:'Turnos y francos'},{id:'estrella',n:'Productos estrella',bd:D.est.filter(x=>x.auto&&!x.visto&&!x.quitado).length||''},{id:'empleados',n:'Empleados'},{id:'capacitacion',n:'Capacitación',bd:evaReevalPend().filter(v=>v.reeval<=hoy()).length||''},{id:'sueldos',n:'Sueldos'},{id:'anticipos',n:'Anticipos',bd:sol||''},{id:'vacaciones',n:'Vacaciones'},{id:'difstock',n:'Diferencias de stock',bd:D.dst.filter(x=>x.estado==='pendiente').length||''},{id:'contrat',n:'Contrataciones',bd:ctPendRRHH()||''},{id:'certificados',n:'Certificados'},{id:'mensajes',n:'Mensajes',bd:noLeidos()||''}]}
-function rrhhBody(t){switch(t){case'difstock':return rrhhDifStock();case'tablero':return rrhhTablero();case'estrella':return rrhhEstrella();case'turnos':return rrhhTurnos();case'novedades':return rrhhNovedades();case'sueldos':return rrhhSueldos();case'anticipos':return rrhhAnticipos();case'vacaciones':return rrhhVacaciones();case'certificados':return rrhhCert();case'contrat':return ctHTML();case'capacitacion':return capHTML();case'mensajes':return mensajesHTML();default:return rrhhEmpleados()}}
+function rrhhTabs(){const sol=D.ant.filter(a=>a.estado==='solicitado').length;const nh=novedadesDia(hoy()).filter(x=>x.grave).length;return[{id:'novedades',n:'Novedades',bd:nh||''},{id:'tablero',n:'Tablero'},{id:'turnos',n:'Turnos y francos'},{id:'estrella',n:'Productos estrella',bd:D.est.filter(x=>x.auto&&!x.visto&&!x.quitado).length||''},{id:'empleados',n:'Empleados'},{id:'capacitacion',n:'Capacitación',bd:evaReevalPend().filter(v=>v.reeval<=hoy()).length||''},{id:'sueldos',n:'Sueldos'},{id:'pagado',n:'Lo pagado'},{id:'anticipos',n:'Anticipos',bd:sol||''},{id:'vacaciones',n:'Vacaciones'},{id:'difstock',n:'Diferencias de stock',bd:D.dst.filter(x=>x.estado==='pendiente').length||''},{id:'contrat',n:'Contrataciones',bd:ctPendRRHH()||''},{id:'certificados',n:'Certificados'},{id:'mensajes',n:'Mensajes',bd:noLeidos()||''}]}
+function rrhhBody(t){switch(t){case'difstock':return rrhhDifStock();case'tablero':return rrhhTablero();case'estrella':return rrhhEstrella();case'turnos':return rrhhTurnos();case'novedades':return rrhhNovedades();case'sueldos':return rrhhSueldos();case'pagado':return rrhhPagado();case'anticipos':return rrhhAnticipos();case'vacaciones':return rrhhVacaciones();case'certificados':return rrhhCert();case'contrat':return ctHTML();case'capacitacion':return capHTML();case'mensajes':return mensajesHTML();default:return rrhhEmpleados()}}
 const antig=f=>{if(!f)return'';const d=(new Date(hoy())-new Date(f))/864e5;if(d<0)return'';const a=Math.floor(d/365),m=Math.floor((d%365)/30.4);return a?`${a} año${a>1?'s':''}${m?' y '+m+' m':''}`:`${m} mes${m!==1?'es':''}`};
 let EBUS='',LEG=null,LEGT='datos';
 const iniciales=nm=>String(nm||'?').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -1810,6 +1810,37 @@ function liqDetHTML(L,e){const c=liqCalc(L,e),it=c.it||{};const V=valesEmp(e.id,
    <tr class="tot"><td><b>A pagar</b></td><td class="r num b">${money(c.pagar)}</td></tr>${pd?`<tr><td>Ya pagado</td><td class="r num">${money(pd)}</td></tr><tr class="tot"><td><b>Falta pagar</b></td><td class="r num b">${money(liqFalta(L,e))}</td></tr>`:''}
   </tbody></table></div>${ok?'':`<div class="al bad" style="margin-top:8px">El detalle de anticipos (${money(tAnt)}) no coincide con lo que descontó la liquidación (${money(c.ant)}). Avisale a Juan antes de pagar.</div>`}${desp.length?`<div class="al i" style="margin-top:8px;display:block"><b>Anticipos cargados después de que RRHH envió la liquidación</b> (se descuentan en la del mes que viene, salvo que la devuelvas a RRHH y la reenvíe):${desp.map(x=>`<div class="sm">${esc(x.det)}</div>`).join('')}</div>`:''}`}
 function liqVerDet(m,id){const L=D.liq[m],e=emp(id);if(!L||!e)return;modal(`Sueldo de ${e.nombre} · ${mesNom(m)}`,liqDetHTML(L,e)+`<div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn o" onclick="closeModal()">Cerrar</button>${liqFalta(L,e)>=1&&['admin','dueno'].includes(S.role)?`<button class="btn y" onclick="liqPagarUno('${m}','${id}')">Pagar</button>`:''}</div>`)}
+/* RRHH: lo que se le pagó a cada empleado, con el detalle, solo para consultar (no se edita nada) */
+let PGBUS='';
+function pgCta(id){try{return cuentaNom(id)}catch(e){return id||''}}
+function rrhhPagado(){const m=SEL.mes,L=D.liq[m];
+  const top=`<div class="row" style="margin-bottom:12px"><h2 class="sec sp" style="margin:0">Lo pagado · solo consulta</h2>${mesSelect('setMes(this.value)')}</div>`;
+  if(!L||L.estado==='borrador')return top+`<div class="card"><div class="empty">La liquidación de ${mesNom(m)} todavía no se envió a Administración. Cuando se envíe, acá vas a ver lo que se le paga a cada empleado.</div></div>`;
+  const q=PGBUS.trim().toLowerCase();const emps=liqEmps(L).filter(e=>!q||(e.nombre||'').toLowerCase().includes(q));
+  const grupos=[...CFG.sucursales.map(x=>[x.id,x.nombre]),['general','Generales']];
+  let tPag=0,tFal=0;liqEmps(L).forEach(e=>{tPag+=liqPagado(L,e.id);tFal+=liqFalta(L,e)});
+  const fila=e=>{const c=liqCalc(L,e),it=c.it||{},hd=n(e.horasDia||8)*26,pd=liqPagado(L,e.id),fa=liqFalta(L,e),pp=((L.parc||{})[e.id]||[]);
+    const est=it.excluir?'<span class="pill p-n">No se liquida</span>':c.pagar<1?'<span class="pill p-n">Nada para cobrar</span>':fa<1?'<span class="pill p-ok">Pagado</span>':pd?'<span class="pill p-w">Pagado en parte</span>':'<span class="pill p-i">Falta pagar</span>';
+    return`<tr style="cursor:pointer" title="Ver el detalle" onclick="pgVer('${m}','${e.id}')"><td><b class="sm" style="color:var(--blue)">${esc(e.nombre)}</b><div class="xs mut">${esc(e.puesto||'')}</div></td>
+    <td class="r num sm">${money(c.base)}</td>
+    <td class="r sm">${c.mozo?`<span class="xs mut">Mozo: facturación ${money(n(it.fact))}</span>`:(it.horas!=null&&it.horas!==''?`<b>${esc(it.horas)}</b> <span class="xs mut">de ${hd}</span>`:'<span class="xs mut">sin cargar</span>')}</td>
+    <td class="r num sm ${c.he<0?'dn':''}">${Math.abs(n(c.he))>=1?money(c.he):'—'}</td>
+    <td class="r num sm">${c.pres?'<span class="dn">−'+money(c.pres)+'</span>':'—'}</td>
+    <td class="r num sm">${n(c.ant)?'−'+money(c.ant):'—'}</td>
+    <td class="r num b">${it.excluir?'—':money(c.pagar)}</td>
+    <td class="r sm">${pp.length?pp.map(x=>`<div class="num">${money(x.monto)}</div><div class="xs mut">${fFecha(x.fecha)} · ${esc(pgCta(x.cuenta))}</div>`).join(''):'—'}</td>
+    <td class="r">${est}${fa>=1&&pd?`<div class="xs dn">falta ${money(fa)}</div>`:''}</td></tr>`};
+  const head='<thead><tr><th>Empleado</th><th class="r">Base</th><th class="r">Horas trabajadas</th><th class="r">Horas extra / de menos</th><th class="r">Presentismo</th><th class="r">Anticipos y vales</th><th class="r">A cobrar</th><th class="r">Pagado</th><th class="r">Estado</th></tr></thead>';
+  const lf=D.lfin.filter(f=>f.mes===m||(f.parc||[]).some(x=>x.mes===m));
+  return top+`<div class="grid g3" style="margin-bottom:14px"><div class="kpi hl"><div class="l">Total a pagar · ${mesNom(m)}</div><div class="v">${money(liqTotales(L).total)}</div></div><div class="kpi"><div class="l">Ya pagado</div><div class="v">${money(tPag)}</div></div><div class="kpi"><div class="l">Falta pagar</div><div class="v">${money(tFal)}</div></div></div>
+  <div class="al i">Es solo para consultar: acá no se puede cambiar nada. Tocá un empleado para ver el detalle completo (horas, presentismo, cada anticipo y vale con su fecha, y cuándo y cómo se le pagó). Los montos son los que se enviaron a Administración.</div>
+  <div class="row" style="margin-bottom:10px"><input class="in" style="max-width:280px" placeholder="Buscar empleado…" value="${esc(PGBUS)}" onchange="PGBUS=this.value;render()"></div>
+  ${grupos.map(([id,nom])=>{const es=emps.filter(e=>e.suc===id);return es.length?`<div class="card"><h3>${esc(nom)}</h3><div class="tw"><table class="t">${head}<tbody>${es.map(fila).join('')}</tbody></table></div></div>`:''}).join('')||'<div class="card"><div class="empty">No hay empleados con ese nombre.</div></div>'}
+  ${lf.length?`<div class="card"><h3>Liquidaciones finales (bajas)</h3><div class="tw"><table class="t"><thead><tr><th>Empleado</th><th>Detalle</th><th class="r">Total</th><th class="r">Pagado</th></tr></thead><tbody>${lf.map(f=>`<tr><td><b class="sm">${esc(f.nombre)}</b></td><td class="sm">${(f.lineas||[]).filter(x=>n(x.monto)).map(x=>`<div>${esc(x.det)}: ${money(x.monto)}</div>`).join('')}${n(f.desc)?`<div>− Descuentos: ${money(f.desc)}</div>`:''}</td><td class="r num b">${money(f.total)}</td><td class="r sm">${(f.parc||[]).map(x=>`<div class="num">${money(x.monto)}</div><div class="xs mut">${fFecha(x.fecha)} · ${esc(pgCta(x.cuenta))}</div>`).join('')||'<span class="pill p-i">Falta pagar</span>'}</td></tr>`).join('')}</tbody></table></div></div>`:''}`}
+function pgVer(m,id){const L=D.liq[m],e=emp(id);if(!L||!e)return;const it=(L.items||{})[id]||{},pp=((L.parc||{})[id]||[]),hd=n(e.horasDia||8)*26;
+  modal(`${e.nombre} · ${mesNom(m)}`,`<p class="sm mut" style="margin-top:0">${esc(e.puesto||'')} · ${esc(suc(e.suc).nombre||'Generales')} · Horas trabajadas: <b>${it.horas!=null&&it.horas!==''?esc(it.horas):'sin cargar'}</b> de ${hd}${n(it.fer)?' · Feriados trabajados: '+esc(it.fer):''}${n(it.dias)?' · Días descontados: '+esc(it.dias):''}</p>${liqDetHTML(L,e)}
+  ${pp.length?`<h4>Cómo se le pagó</h4><table class="t"><tbody>${pp.map(x=>`<tr><td>${fFecha(x.fecha)} · ${esc(pgCta(x.cuenta))}</td><td class="r num">${money(x.monto)}</td></tr>`).join('')}</tbody></table>`:''}
+  <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn o" onclick="closeModal()">Cerrar</button></div>`)}
 function liqPagarUno(m,id){const L=D.liq[m],c=liqCalc(L,emp(id));modal('Pagar sueldo',`<p><b>${esc(emp(id).nombre)}</b> · ${money(liqFalta(L,emp(id)))}</p>${liqDetHTML(L,emp(id))}<div class="fld" style="margin-top:12px"><label class="f">Sale de</label><select class="in" id="lp-c">${CUENTAS_PAGO().map(x=>`<option value="${x.id}" ${(c.efe?x.id==='efectivo':x.id==='bn')?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></div><button class="btn y full" onclick="const v=$('#lp-c').value;closeModal();liqPagar('${m}',['${id}'],()=>v)">Registrar pago</button>`)}
 
 /* ===================================================================== ENCARGADO */
@@ -6721,5 +6752,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-03d -->
+<!-- version 2026-12-04a -->
 </html>
