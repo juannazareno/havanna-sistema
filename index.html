@@ -5653,6 +5653,36 @@ function vouReclamoTxt(m){const vp=D.vou.filter(v=>v.estado==='pendiente'&&mesDe
 function vouReclamoHTML(m){const t=vouReclamoTxt(m);if(!t)return'';const vp=D.vou.filter(v=>v.estado==='pendiente'&&mesDe(v.fecha)<=m);
   return`<h4>Vouchers para cobrar (${vp.length} · ${money(sum(vp))})</h4><p class="xs mut" style="margin-top:0">Por empresa, listo para copiar y mandar por WhatsApp.</p><textarea class="in" id="vou-rec" readonly style="width:100%;min-height:160px;font-size:13px">${esc(t)}</textarea><div class="row" style="margin-top:6px"><span class="sp"></span><button class="btn o sm" onclick="vouCopiar()">Copiar mensaje</button></div>`}
 function vouCopiar(){const el=$('#vou-rec');if(!el)return;const t=el.value;const ok=()=>toast('Mensaje copiado');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{el.select();document.execCommand('copy');ok()});else{el.select();document.execCommand('copy');ok()}}
+/* resumen del mes para mandar a la familia (WhatsApp): simple, con lo importante y cómo se llega a la plata */
+function famTxt(m){const R=metricas(m),Rp=metricas(mesPrev(m)),est=(mesInfo(m)||{}).estado,mn=mesNombre(m),mp=mesNom(mesPrev(m));
+  const vs=(a,b)=>Rp.venta&&b?` (vs ${mp}: ${a>=b?'+':'−'}${pct(Math.abs((a-b)/Math.abs(b)*100))})`:'';
+  const L=[`*HAVANNA · RESUMEN DE ${mn.toUpperCase()}*`,''];
+  L.push(`*💰 VENDIMOS: ${money(R.venta)}*${vs(R.venta,Rp.venta)}`);
+  CFG.sucursales.map(x=>[x.nombre,(R.porSuc[x.id]||{}).venta||0]).filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]).forEach(([nm,v])=>L.push(`• ${nm}: ${money(v)}`));
+  if(R.ventaDir)L.push(`• Ventas por afuera: ${money(R.ventaDir)}`);
+  if(R.comensales)L.push(`Atendimos a ${R.comensales.toLocaleString('es-AR')} personas, que gastaron en promedio ${money(R.ticket)} cada una.`);
+  const G=[['Mercadería (Havanna y Axion)',k=>/^mercader/i.test(k)],['Sueldos y cargas sociales',k=>/^(sueldo empleados|cargas sociales)/i.test(k)],['Locales (alquiler, servicios, mantenimiento)',k=>/alquiler|servicio|mantenimiento|equipamiento/i.test(k)],['Bancos, comisiones e impuestos',k=>/comisi|marcat|ingresos brutos|impuesto|^iva|bancari|percepci|retenci/i.test(k)],['Otros proveedores e insumos',k=>/^proveedores/i.test(k)],['Sueldos de los dueños',k=>/sueldos? de los due/i.test(k)]];
+  const used=new Set(),gv=G.map(([nm,f])=>{let t=0;Object.entries(R.porCat).forEach(([k,v])=>{if(!used.has(k)&&f(k)){used.add(k);t+=v}});return[nm,t]});
+  const otros=R.gastos-gv.reduce((a,x)=>a+x[1],0);
+  L.push('',`*💸 GASTAMOS: ${money(R.gastos)}*`);gv.filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]).forEach(([nm,v])=>L.push(`• ${nm}: ${money(v)}`));if(Math.abs(otros)>=1)L.push(`• Otros gastos: ${money(otros)}`);
+  L.push('',`*${R.resultado>=0?'✅ GANAMOS':'❌ PERDIMOS'}: ${money(Math.abs(R.resultado))}*${R.venta?` (el ${pct(Math.abs(R.resultado)/R.venta*100)} de lo vendido)`:''}${vs(R.resultado,Rp.resultado)}`);
+  const ps=CFG.sucursales.map(x=>[x.nombre,(R.porSuc[x.id]||{}).resultado||0,(R.porSuc[x.id]||{}).venta||0]).filter(x=>x[2]>=1).sort((a,b)=>b[1]-a[1]);
+  if(ps.length)L.push('Por sucursal: '+ps.map(([nm,v])=>`${nm} ${v>=0?'+':'−'}${money(Math.abs(v))}`).join(' · '));
+  const P=cierrePuente(m),lab=[[/^Préstamos/,'Prestado (préstamos y adelantos que todavía no volvieron)'],[/^Mercadería que consumieron/,'Mercadería que consumimos los socios'],[/^Vouchers de este mes/,'Vouchers de empresas que todavía no pagaron'],[/^Vouchers de meses anteriores/,'Vouchers de meses anteriores que se cobraron este mes'],[/^Caja de mantenimiento/,'Caja de mantenimiento que todavía no se rindió'],[/^Ganancia anticipada/,'Ganancia anticipada (lo que retiramos durante el mes)'],[/^Aportes/,'Plata que se agregó a la caja'],[/^Pases/,'Plata que se movió con otro mes (cambio de cajas)'],[/^Otros/,'Otros ajustes']];
+  L.push('','*🔎 ¿DÓNDE ESTÁ LA GANANCIA?*',`Ganancia del mes: ${money(R.resultado)}`);
+  P.filas.forEach(([k,v])=>{const l=(lab.find(x=>x[0].test(k))||[0,k])[1];L.push(`${v<0?'−':'+'} ${money(Math.abs(v))} · ${l}`)});
+  L.push(`*= Pasa a la caja de ahorro: ${money(P.caja)}*`);
+  const pre=D.pre.filter(p=>p.estado==='pendiente'&&p.mes<=m),dad=pre.filter(p=>p.sentido==='dado'),rec=pre.filter(p=>p.sentido!=='dado');
+  const vp=D.vou.filter(v=>v.estado==='pendiente'&&mesDe(v.fecha)<=m),ve={};vp.forEach(v=>{const k=(v.empresa||'Sin empresa').trim();ve[k]=(ve[k]||0)+n(v.monto)});
+  if(dad.length||vp.length){L.push('','*📌 FALTA COBRAR (cuando entre, va a la caja de ahorro)*');const pn={};dad.forEach(p=>{pn[p.negocio||'Préstamo']=(pn[p.negocio||'Préstamo']||0)+prePend(p)});Object.entries(pn).forEach(([k,v])=>L.push(`• ${k}: ${money(v)}`));
+    if(vp.length)L.push('• Vouchers: '+Object.entries(ve).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${money(v)}`).join(' · '))}
+  if(rec.length){L.push('','*📌 DEBEMOS*');rec.forEach(p=>L.push(`• ${p.negocio||'Préstamo'}: ${money(prePend(p))}`))}
+  const sm=est==='pendiente'?saldos(m):{},cj=CUENTAS_PAGO().map(c=>[c.nombre,Math.round(ahorroSaldo(c.id)+(sm[c.id]||0))]).filter(x=>Math.abs(x[1])>=1),tc=cj.reduce((a,x)=>a+x[1],0);
+  L.push('',`*🏦 CAJAS DE AHORRO${est==='pendiente'?' (después de este cierre)':' (hoy)'}*`);cj.forEach(([nm,v])=>L.push(`• ${nm}: ${money(v)}`));L.push(`*Total: ${money(tc)}*`);
+  return L.join('\n')}
+function famHTML(m){return`<h4>Resumen para la familia</h4><p class="xs mut" style="margin-top:0">Listo para copiar y mandar por WhatsApp.</p><textarea class="in" id="fam-txt" readonly style="width:100%;min-height:260px;font-size:13px">${esc(famTxt(m))}</textarea><div class="row" style="margin-top:6px"><span class="sp"></span><button class="btn o sm" onclick="copiarTxt('fam-txt','Resumen copiado')">Copiar resumen</button></div>`}
+function famVer(m){modal('Resumen de '+mesNombre(m)+' para la familia',famHTML(m)+`<div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn o" onclick="closeModal()">Cerrar</button></div>`)}
+function copiarTxt(id,msg){const el=$('#'+id);if(!el)return;const t=el.value,ok=()=>toast(msg||'Copiado');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{el.select();document.execCommand('copy');ok()});else{el.select();document.execCommand('copy');ok()}}
 function ownVerCierre(m){const s=saldos(m),ped=(mesInfo(m)||{}).pedido||{};const ctas=CUENTAS_PAGO().filter(c=>Math.abs(s[c.id]||0)>=1);const tot=ctas.reduce((a,c)=>a+(s[c.id]||0),0);
   const ant=sum((D.mov[m]||[]).filter(x=>x.tipo==='ganancia'&&!x.cierreMes));const R=metricas(m);
   modal('Aprobar cierre de '+mesNom(m),`<p class="sm mut" style="margin-top:0">Pedido por ${esc(ped.por||'Administración')} el ${fHora(ped.ts)}.</p>
@@ -5661,7 +5691,7 @@ function ownVerCierre(m){const s=saldos(m),ped=(mesInfo(m)||{}).pedido||{};const
   <h4>Pasa a las cajas de ahorro de los dueños</h4><table class="t">${ctas.map(c=>`<tr><td>${esc(c.nombre)}</td><td class="r num b">${money(s[c.id])}</td></tr>`).join('')}<tr class="tot"><td>Retiro final</td><td class="r">${money(tot)}</td></tr></table>
   <table class="t" style="margin-top:8px"><tr><td>Ganancia anticipada del mes</td><td class="r num">${money(ant)}</td></tr><tr class="tot"><td>Ganancia total del mes</td><td class="r">${money(ant+tot)}</td></tr></table>
   ${(()=>{const C=vdConc(m);return Math.abs(C.neto)>=1?`<div class="al i" style="margin-top:8px"><span>Venta por afuera: la ganancia del mes según el resultado es ${money(R.resultado)}. ${C.aCob>=1?`Hay ${money(C.aCob)} de ventas por afuera de este mes que se cobran en la caja de otro mes. `:''}${C.sinPagar>=1?`Hay ${money(C.sinPagar)} de compras de esas ventas que no salieron de esta caja. `:''}${C.cobOtros>=1?`Entraron ${money(C.cobOtros)} de ventas de otros meses. `:''}Está explicado en Números → Resultado.</span></div>`:''})()}
-  ${cierrePuenteHTML(m)}${vouReclamoHTML(m)}
+  ${cierrePuenteHTML(m)}${famHTML(m)}${vouReclamoHTML(m)}
   ${Math.abs(tot-Object.values(ped.retiros||{}).reduce((a,b)=>a+b,0))>=1?'<div class="al w" style="margin-top:10px">Los saldos cambiaron desde que Administración pidió el cierre. Se toman los saldos de ahora.</div>':''}
   <div class="row" style="margin-top:14px"><button class="btn rd sm" onclick="ownRechazarCierre('${m}')">Rechazar</button><span class="sp"></span><button class="btn g" onclick="ownAprobarCierre('${m}')">Aprobar y pasar a cajas de ahorro</button></div>`)}
 async function ownAprobarCierre(m){const s=saldos(m);const f=hoy()<m+'-'+pad(diasMes(m))?hoy():m+'-'+pad(diasMes(m));
@@ -5803,7 +5833,7 @@ function ownCajasMes(){const m=SEL.mes,info=mesInfo(m)||{},est=info.estado||'abi
   return`${cabMes('Cajas del mes')}${dueBtn()}
   <p class="sm mut" style="margin-top:-6px">La plata del negocio de ${mesNombre(m)}. No se mezcla con la caja de ahorro: la ganancia pasa a la caja de ahorro recién cuando se aprueba el cierre del mes.</p>
   <div class="card" style="${est==='pendiente'?'border:2px solid var(--yel)':''}"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="sp"><div class="xs mut">${mesNombre(m)}</div><b style="font-size:18px">${estTxt}</b>${est!=='cerrado'?`<div class="sm mut">${fl?fl+' turno(s) sin cierre · ':''}${env} cierre(s) sin confirmar por Administración</div>`:''}</div>
-   ${est==='pendiente'?`<button class="btn y" onclick="ownVerCierre('${m}')">Revisar y aprobar el cierre</button>`:''}${est==='cerrado'?`<button class="btn o sm" onclick="mesReabrir('${m}')">Reabrir</button>`:''}</div></div>
+   ${est==='pendiente'?`<button class="btn y" onclick="ownVerCierre('${m}')">Revisar y aprobar el cierre</button>`:''}${est==='cerrado'?`<button class="btn y sm" onclick="famVer('${m}')">📋 Resumen para la familia</button> <button class="btn o sm" onclick="mesReabrir('${m}')">Reabrir</button>`:''}</div></div>
   <div class="grid g4" style="margin-bottom:14px"><div class="kpi hl"><div class="l">Total del mes</div><div class="v">${money(tot)}</div><div class="d">según el sistema, en todas las cuentas</div></div>
    ${ctas.map(c=>`<div class="kpi" style="cursor:pointer" onclick="verLibro('${m}','${c.id}')"><div class="l">${esc(c.nombre)}</div><div class="v ${(sd[c.id]||0)<0?'dn':''}">${money(sd[c.id]||0)}</div><div class="d">Ver movimientos</div></div>`).join('')}</div>
   <div class="grid g2" style="align-items:start">
@@ -6816,5 +6846,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-08a -->
+<!-- version 2026-12-08b -->
 </html>
