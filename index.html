@@ -6167,11 +6167,12 @@ function ownResumen(){
   const esActual=m===mesDe(hoy());const dia=new Date().getDate(),dm=diasMes(m);
   const P=esActual?proyMes(m):null,proy=P?P.proy:0;
   const alerts=alertasDueno(m,R);
+  const vcs=(D.cie[m]||[]).filter(c=>c.estado==='confirmado'),VC=vtaCmp(m+'-01',m+'-'+pad(diasMes(m)),'conf'),VT=VC.A,VP=VC.B,vtx='<span class="mut"> vs mismos turnos de '+esc(mesNom(mesPrev(m)))+'</span>';
   return`${cabMes('Resumen de '+mesNombre(m))}
   <div class="grid g4" style="margin-bottom:14px">
-   <div class="kpi hl"><div class="l">${ico('ventas')}Venta confirmada</div><div class="v">${money(R.venta)}</div><div class="d">${varPct(R.venta,Rp.venta)}</div>${R.ventaPend?`<div class="d mut">+ ${money(R.ventaPend)} sin confirmar</div>`:''}</div>
-   <div class="kpi"><div class="l">${ico('personal')}Comensales</div><div class="v">${R.comensales.toLocaleString('es-AR')}</div><div class="d">${varPct(R.comensales,Rp.comensales)}</div></div>
-   <div class="kpi"><div class="l">${ico('cierre')}Ticket promedio</div><div class="v">${money(R.ticket)}</div><div class="d">${varPct(R.ticket,Rp.ticket)}</div></div>
+   <div class="kpi hl"><div class="l">${ico('ventas')}Venta confirmada</div><div class="v">${money(R.venta)}</div><div class="d">${vtaVar(VT.total,VP.total)}${vtx}</div>${R.ventaPend?`<div class="d mut">+ ${money(R.ventaPend)} sin confirmar</div>`:''}</div>
+   <div class="kpi"><div class="l">${ico('personal')}Comensales</div><div class="v">${R.comensales.toLocaleString('es-AR')}</div><div class="d">${vtaVar(VC.Ac.com,VC.Bc.com)}${vtx}</div></div>
+   <div class="kpi"><div class="l">${ico('cierre')}Ticket promedio</div><div class="v">${money(R.ticket)}</div><div class="d">${vtaVar(VC.Ac.ticket,VC.Bc.ticket)}${vtx}</div></div>
    <div class="kpi"><div class="l">${ico('gastos')}Gastos totales</div><div class="v">${money(R.gastos)}</div><div class="d">${varPct(R.gastos,Rp.gastos)}</div></div>
    <div class="kpi"><div class="l">${ico('bancos')}Comisiones e impuestos</div><div class="v">${money(R.desc)}</div><div class="d mut">${R.venta?pct(R.desc/R.venta*100)+' de la venta':''}</div></div>
    <div class="kpi"><div class="l">${ico('grafico')}Resultado</div><div class="v ${R.resultado<0?'dn':''}">${money(R.resultado)}</div><div class="d mut">${R.venta?'Margen '+pct(R.resultado/R.venta*100):''}</div></div>
@@ -6214,48 +6215,81 @@ function ventaMedios(c){const r=calc(c),o={ef:Math.max(0,r.bil-(r.otrosEf||0)),b
 let VDIA={modo:'mes',desde:'',hasta:'',mes:'',fuente:'conf'},VDIAL=false;
 function vdiaRango(){const h=hoy(),x=VDIA;switch(x.modo){case'hoy':return[h,h];case'ayer':{const a=sumDias(h,-1);return[a,a]}case'7':return[sumDias(h,-6),h];case'15':return[sumDias(h,-14),h];case'mes':return[mesDe(h)+'-01',h];case'mesel':{const m=x.mes||mesDe(h);return[m+'-01',m===mesDe(h)?h:sumDias(mesMas(m,1)+'-01',-1)]}default:return[x.desde||h,x.hasta||x.desde||h]}}
 async function vdiaCargar(d,h){let m=mesDe(d);const fin=mesDe(h),ms=[];while(m<=fin){if(!D.cie[m])ms.push(m);m=mesMas(m,1)}if(ms.length){VDIAL=true;try{await Promise.all(ms.map(x=>loadMonth(x)))}catch(e){}VDIAL=false;render()}}
-function vdiaHTML(){const [d,h]=vdiaRango();let m=mesDe(d),falta=false;while(m<=mesDe(h)){if(!D.cie[m])falta=true;m=mesMas(m,1)}if(falta&&!VDIAL)setTimeout(()=>vdiaCargar(d,h),0);
-  const cs=Object.values(D.cie).flat().filter(c=>c.fecha>=d&&c.fecha<=h&&(VDIA.fuente==='conf'?c.estado==='confirmado':c.estado&&c.estado!=='borrador'));const sucs=CFG.sucursales.filter(x=>x.id!=='std'),ctas=ADM.cuentas||[];
-  const T={total:0,conf:0,sin:0,ef:0,bancos:{},otros:0,caja:0,vhv:0,suc:{},dia:{}};cs.forEach(c=>{const v=ventaMedios(c),r=calc(c);T.total+=v.total;if(c.estado==='confirmado')T.conf+=v.total;else T.sin+=v.total;T.ef+=v.ef;Object.entries(v.bancos).forEach(([k,x])=>T.bancos[k]=(T.bancos[k]||0)+x);T.otros+=v.otros;T.caja+=v.caja;T.vhv+=r.vhv||0;T.suc[c.suc]=(T.suc[c.suc]||0)+v.total;const dd=T.dia[c.fecha]||(T.dia[c.fecha]={_:0});dd[c.suc]=(dd[c.suc]||0)+v.total;dd._+=v.total});
-  const dias=Object.keys(T.dia).sort();const nd=Math.max(1,Math.round((new Date(h)-new Date(d))/864e5)+1);
-  /* qué cierres faltan en el rango (turnos con venta que no mandaron cierre) */
-  const faltan=[];for(let f=d;f<=h&&faltan.length<12;f=sumDias(f,1))sucs.forEach(sc=>(sc.turnos||[]).forEach(t=>{if(f===hoy())return;const pri=Object.values(D.cie).flat().filter(c=>c.suc===sc.id&&c.turno===t).map(c=>c.fecha).sort()[0];if(pri&&f>=pri&&!cs.some(c=>c.fecha===f&&c.suc===sc.id&&c.turno===t))faltan.push(fFecha(f)+' '+sc.nombre+' '+t)}));
-  const bt=(k,t)=>`<button class="${VDIA.modo===k?'on':''}" onclick="VDIA.modo='${k}';render()">${t}</button>`;const row=(l,v,sub)=>v?`<tr><td>${l}${sub?`<div class="xs mut">${sub}</div>`:''}</td><td class="r num">${money(v)}</td><td class="r xs mut">${T.total?Math.round(v/T.total*100)+'%':''}</td></tr>`:'';
-  const fu=(k,t)=>`<button class="${VDIA.fuente===k?'on':''}" onclick="VDIA.fuente='${k}';render()">${t}</button>`;
-  return`<h2 class="sec">Ventas</h2><div class="seg" style="flex-wrap:wrap;margin-bottom:6px">${fu('conf','✔ Caja confirmada por Administración')}${fu('env','Cierres de turno enviados (incluye sin confirmar)')}</div>
-  <p class="xs mut" style="margin:0 0 10px">${VDIA.fuente==='conf'?'Solo los cierres que ya confirmó Administración.':'Solo informativo: todo lo que mandaron los cajeros, aunque todavía no esté confirmado (después puede haber alguna diferencia).'}</p>
+/* VENTAS (dueños/gerente): un solo botón decide de dónde salen TODOS los números (cierres confirmados o enviados),
+   y la comparación es turno por turno contra los mismos turnos (mismo día, sucursal y turno) del mes anterior */
+const VTA_ENV=['enviado','cambios','confirmado'];
+function vtaOk(c,fu){return fu==='conf'?c.estado==='confirmado':VTA_ENV.includes(c.estado)}
+function vtaCierres(d,h,fu){return Object.values(D.cie).flat().filter(c=>c&&c.fecha>=d&&c.fecha<=h&&vtaOk(c,fu))}
+function vtaFechaAnt(f){const m=mesPrev(mesDe(f)),dd=+f.slice(8);return dd>diasMes(m)?null:m+'-'+pad(dd)}
+function vtaPrev(cs,fu){const ks=new Set();cs.forEach(c=>{const f=vtaFechaAnt(c.fecha);if(f)ks.add(f+'|'+c.suc+'|'+c.turno)});
+  const ms=new Set([...ks].map(k=>mesDe(k.slice(0,10))));const out=[];ms.forEach(m=>(D.cie[m]||[]).forEach(c=>{if(vtaOk(c,fu)&&ks.has(c.fecha+'|'+c.suc+'|'+c.turno))out.push(c)}));return out}
+/* comparación justa, turno por turno (mismo día del mes, sucursal y turno):
+   - si abrió en los dos meses, se comparan los montos; si un mes no abrió (no hay cierre), ese lado cuenta $0;
+   - no entran: los turnos del último día con cierres que todavía no mandaron, y (en confirmados) los enviados sin confirmar;
+   - comensales y ticket: solo turnos con comensales cargados en los dos lados o sin abrir */
+function vtaCmp(d,h,fu){const all=Object.values(D.cie).flat().filter(c=>c&&VTA_ENV.includes(c.estado));
+  const cur=all.filter(c=>c.fecha>=d&&c.fecha<=h);const last=cur.map(c=>c.fecha).sort().pop();
+  const by={};all.forEach(c=>{const k=c.fecha+'|'+c.suc+'|'+c.turno;(by[k]=by[k]||[]).push(c)});
+  const A=[],B=[],Ac=[],Bc=[],cerr=[],abr=[];let pend=0;
+  if(last){const sucs=new Map();CFG.sucursales.forEach(x=>sucs.set(x.id,new Set(x.turnos||[])));
+    const pd=vtaFechaAnt(d)||d,ph=vtaFechaAnt(last)||last;all.filter(c=>(c.fecha>=d&&c.fecha<=last)||(c.fecha>=pd&&c.fecha<=ph)).forEach(c=>{if(!sucs.has(c.suc))sucs.set(c.suc,new Set());sucs.get(c.suc).add(c.turno)});
+    for(let f=d;f<=last;f=sumDias(f,1)){const pf=vtaFechaAnt(f);if(!pf)continue;
+      sucs.forEach((ts,sid)=>ts.forEach(t=>{const cc=by[f+'|'+sid+'|'+t]||[],pc=by[pf+'|'+sid+'|'+t]||[];if(!cc.length&&!pc.length)return;
+        if(!cc.length&&f===last)return;
+        const cok=cc.filter(c=>vtaOk(c,fu)),pok=pc.filter(c=>vtaOk(c,fu));if(cc.length&&!cok.length){pend++;return}if(pc.length&&!pok.length)return;
+        A.push(...cok);B.push(...pok);
+        if(!cok.length&&pok.length)cerr.push({f,sid,t,v:pok.reduce((x,c)=>x+calc(c).total,0)});if(cok.length&&!pok.length)abr.push({f,sid,t,v:cok.reduce((x,c)=>x+calc(c).total,0)});
+        if(cok.every(c=>comensales(c))&&pok.every(c=>comensales(c))){Ac.push(...cok);Bc.push(...pok)}}))}}
+  return{ps:B,A:vtaStats(A),B:vtaStats(B),Ac:vtaStats(Ac),Bc:vtaStats(Bc),cerr,abr,pend}}
+function vtaStats(cs){const T={total:0,com:0,vcom:0,suc:{},turno:{},medio:{},descMedio:{},dia:{},ef:0,bancos:{},otros:0,caja:0,vhv:0,conf:0,sin:0,n:cs.length};
+  cs.forEach(c=>{const r=calc(c),v=ventaMedios(c),com=comensales(c);T.total+=r.total;if(c.estado==='confirmado')T.conf+=r.total;else T.sin+=r.total;
+    const S_=T.suc[c.suc]||(T.suc[c.suc]={venta:0,com:0,vcom:0});S_.venta+=r.total;if(com){T.com+=com;T.vcom+=r.total;S_.com+=com;S_.vcom+=r.total}
+    T.turno[c.turno]=(T.turno[c.turno]||0)+r.total;Object.entries(r.medios).forEach(([k,x])=>T.medio[k]=(T.medio[k]||0)+x);
+    Object.entries(r.cuentas||{}).forEach(([id,o])=>(o.det||[]).forEach(dd=>{const k=cuentaNom(id)+' · '+dd.nombre.replace(/^Posnet \d+ · /,'');const x=T.descMedio[k]||(T.descMedio[k]={bruto:0,desc:0});x.bruto+=dd.bruto;x.desc+=dd.desc}));
+    const dd=T.dia[c.fecha]||(T.dia[c.fecha]={_:0});dd[c.suc]=(dd[c.suc]||0)+r.total;dd._+=r.total;
+    T.ef+=v.ef;Object.entries(v.bancos).forEach(([k,x])=>T.bancos[k]=(T.bancos[k]||0)+x);T.otros+=v.otros;T.caja+=v.caja;T.vhv+=r.vhv||0;
+    const md=T.med||(T.med={});const add=(k,x)=>{if(!x)return;const o=md[k]||(md[k]={_:0});o[c.suc]=(o[c.suc]||0)+x;o._+=x};add('ef',v.ef);Object.entries(v.bancos).forEach(([k,x])=>{add('b:'+k,x);add('bancos',x)});add('otros',v.otros);add('caja',v.caja)});
+  T.ticket=T.com?T.vcom/T.com:0;return T}
+function vtaVar(a,b){if(!b)return'<span class="xs mut">—</span>';const v=(a-b)/Math.abs(b)*100;return`<span class="delta ${v>=0?'up':'dn'}">${v>=0?'↑':'↓'} ${pct(Math.abs(v))}</span>`}
+function vtaRangoTxt(cs){const f=cs.map(c=>c.fecha).sort();if(!f.length)return'';const a=f[0],b=f[f.length-1];
+  const ult=cs.filter(c=>c.fecha===b),tt=[...new Set(ult.map(c=>c.turno))].sort();return(a===b?fFecha(a):'del '+fFecha(a)+' al '+fFecha(b))+(tt.length?' (el último día: '+tt.join(', ').toLowerCase()+')':'')}
+function vdiaHTML(){const [d,h]=vdiaRango();
+  let falta=false;for(let m=mesPrev(mesDe(d));m<=mesDe(h);m=mesMas(m,1))if(!D.cie[m])falta=true;if(falta&&!VDIAL)setTimeout(()=>vdiaCargar(mesPrev(mesDe(d))+'-01',h),0);
+  const fu=VDIA.fuente==='env'?'env':'conf',cs=vtaCierres(d,h,fu),T=vtaStats(cs),C=vtaCmp(d,h,fu),ps=C.ps,P=C.B,A=C.A;
+  /* ventas por afuera del sistema anterior (no pasan por la caja): se muestran aparte y suman al total, sin comparación */
+  const vdx=(D.vd||[]).filter(v=>v.estado==='confirmada'&&v.fecha>=d&&v.fecha<=h),vdxT=vdx.reduce((t,v)=>t+vdTot(v),0);T.cie=T.total;T.total+=vdxT;
+  const sucs=CFG.sucursales.filter(x=>x.id!=='std'||T.suc[x.id]),ctas=ADM.cuentas||[],mAnt=mesNombre(mesPrev(mesDe(h)));
+  const sinConf=fu==='conf'?Object.values(D.cie).flat().filter(c=>c&&c.fecha>=d&&c.fecha<=h&&(c.estado==='enviado'||c.estado==='cambios')):[];
+  const faltan=[];for(let f=d;f<=h&&faltan.length<12;f=sumDias(f,1))sucs.forEach(sc=>(sc.turnos||[]).forEach(t=>{if(f===hoy())return;const pri=Object.values(D.cie).flat().filter(c=>c.suc===sc.id&&c.turno===t).map(c=>c.fecha).sort()[0];if(pri&&f>=pri&&!Object.values(D.cie).flat().some(c=>c.fecha===f&&c.suc===sc.id&&c.turno===t&&VTA_ENV.includes(c.estado)))faltan.push(fFecha(f)+' '+sc.nombre+' '+t)}));
+  const bt=(k,t)=>`<button class="${VDIA.modo===k?'on':''}" onclick="VDIA.modo='${k}';render()">${t}</button>`;
+  const fb=(k,t)=>`<button class="${fu===k?'on':''}" onclick="VDIA.fuente='${k}';render()">${t}</button>`;
+  const tot=T.total,pc=v=>tot?pct(v/tot*100):'—';
+  const filasMed=[['ef','Efectivo',''],['bancos','Bancos (total)','b'],...ctas.filter(ct=>T.med&&T.med['b:'+ct.id]).map(ct=>['b:'+ct.id,'· '+ct.nombre,'s']),['otros','PedidosYa y otros medios',''],['caja','Gastos de caja, vales y vouchers de empresa','']].filter(f=>T.med&&T.med[f[0]]);
+  const sucsV=sucs.filter(x=>T.suc[x.id]||P.suc[x.id]),dias=Object.keys(T.dia).sort();
+  return`<h2 class="sec">Ventas</h2><div class="seg" style="flex-wrap:wrap;margin-bottom:6px">${fb('conf','✔ Cierres confirmados por Administración')}${fb('env','Cierres de turno enviados (incluye sin confirmar)')}</div>
+  <p class="xs mut" style="margin:0 0 10px">${fu==='conf'?'Todos los números de esta pantalla salen solo de los cierres que ya confirmó Administración.':'Todos los números de esta pantalla salen de todo lo que mandaron los cajeros, aunque todavía no esté confirmado (después puede haber alguna diferencia).'}</p>
   <div class="seg" style="flex-wrap:wrap;margin-bottom:10px">${bt('hoy','Hoy')}${bt('ayer','Ayer')}${bt('7','Últimos 7 días')}${bt('15','Últimos 15 días')}${bt('mes','Este mes')}${bt('mesel','Elegir mes')}${bt('rango','Elegir fechas')}</div>
   ${VDIA.modo==='mesel'?`<div class="row" style="margin-bottom:10px"><input class="in" type="month" style="max-width:200px" value="${VDIA.mes||mesDe(hoy())}" onchange="VDIA.mes=this.value;render()"></div>`:''}
   ${VDIA.modo==='rango'?`<div class="row" style="margin-bottom:10px;gap:8px"><span class="sm">Desde</span><input class="in" type="date" style="max-width:180px" value="${VDIA.desde||hoy()}" onchange="VDIA.desde=this.value;render()"><span class="sm">hasta</span><input class="in" type="date" style="max-width:180px" value="${VDIA.hasta||VDIA.desde||hoy()}" onchange="VDIA.hasta=this.value;render()"></div>`:''}
   ${VDIAL||falta?'<div class="card"><div class="sm mut">Cargando los cierres…</div></div>':''}
-  <div class="grid g4"><div class="kpi hl"><div class="l">Venta ${d===h?'del '+fFecha(d):'del '+fFecha(d)+' al '+fFecha(h)}</div><div class="v">${money(T.total)}</div><div class="xs mut">${cs.length} cierre(s)</div></div>${VDIA.fuente==='conf'?`<div class="kpi"><div class="l">Falta confirmar (enviado)</div><div class="v">${money(Object.values(D.cie).flat().filter(c=>c.fecha>=d&&c.fecha<=h&&c.estado==='enviado').reduce((t,c)=>t+calc(c).total,0))}</div><div class="xs mut">no está sumado</div></div>`:`<div class="kpi"><div class="l">De eso, confirmado</div><div class="v">${money(T.conf)}</div></div>`}${VDIA.fuente==='conf'?'':`<div class="kpi"><div class="l">Sin confirmar todavía</div><div class="v">${money(T.sin)}</div></div>`}<div class="kpi"><div class="l">Promedio por día</div><div class="v">${dias.length?money(T.total/dias.length):'—'}</div><div class="xs mut">${dias.length} día(s) con cierres${dias.length<nd?` (de ${nd} del período)`:''}</div></div></div>
+  <div class="al i" id="vta-cmp"><span><b>Comparación justa:</b> se compara turno por turno contra los mismos turnos del mes anterior (mismo día, misma sucursal y mismo turno). ${cs.length?`Ahora: ${cs.length} cierre(s) ${esc(vtaRangoTxt(cs))} contra ${ps.length} cierre(s) de ${esc(mAnt)}${ps.length?' '+esc(vtaRangoTxt(ps)):''}.${C.cerr.length?` <br>No abrieron este mes (cuentan $0): ${C.cerr.slice(0,8).map(x=>esc(fFecha(x.f).slice(0,5)+' '+sucNom(x.sid)+' '+x.t)+' (en '+esc(mesNom(mesPrev(mesDe(x.f))))+' vendió '+money(x.v)+')').join(' · ')}${C.cerr.length>8?' …':''}.`:''}${C.abr.length?` <br>Abrieron este mes y el anterior no (el mes anterior cuenta $0): ${C.abr.slice(0,8).map(x=>esc(fFecha(x.f).slice(0,5)+' '+sucNom(x.sid)+' '+x.t)).join(' · ')}${C.abr.length>8?' …':''}.`:''}${C.pend?` <br>${C.pend} turno(s) enviados sin confirmar no entran en la comparación (ni este mes ni el anterior).`:''}${fu==='env'?' Comensales y ticket se comparan solo con cierres confirmados (los comensales se cargan al confirmar).':''}`:''}</span></div>
+  <div class="grid g4" style="margin-bottom:12px">
+   <div class="kpi hl"><div class="l">Venta ${fu==='conf'?'confirmada ':''}${(()=>{const f=cs.map(c=>c.fecha).sort(),a=f[0]||d,z=f[f.length-1]||h;return a===z?'del '+fFecha(a):'del '+fFecha(a)+' al '+fFecha(z)})()}</div><div class="v">${money(T.total)}</div><div class="d">${vtaVar(A.total,P.total)} <span class="mut">vs mismos turnos de ${esc(mAnt)} (${money(P.total)})</span></div><div class="xs mut">${cs.length} cierre(s)</div></div>
+   <div class="kpi"><div class="l">Comensales</div><div class="v">${T.com.toLocaleString('es-AR')}</div><div class="d">${vtaVar(C.Ac.com,C.Bc.com)}</div>${fu==='env'?'<div class="xs mut">se cargan al confirmar el cierre</div>':''}</div>
+   <div class="kpi"><div class="l">Ticket promedio</div><div class="v">${T.ticket?money(T.ticket):'—'}</div><div class="d">${vtaVar(C.Ac.ticket,C.Bc.ticket)}</div></div>
+   ${fu==='conf'?`<div class="kpi"><div class="l">Falta confirmar (enviado)</div><div class="v">${money(sinConf.reduce((t,c)=>t+calc(c).total,0))}</div><div class="xs mut">${sinConf.length} cierre(s) · no está sumado</div></div>`:`<div class="kpi"><div class="l">De eso, sin confirmar</div><div class="v">${money(T.sin)}</div><div class="xs mut">confirmado: ${money(T.conf)}</div></div>`}</div>
   ${faltan.length?`<div class="al w">Faltan cierres de caja (no están en la venta): ${esc(faltan.join(' · '))}${faltan.length>=12?'…':''}</div>`:''}
-  <div class="grid g2"><div class="card"><h3>Por sucursal</h3><table class="t"><tbody>${sucs.filter(x=>T.suc[x.id]).map(x=>row(esc(x.nombre),T.suc[x.id])).join('')||'<tr><td class="mut sm">Sin cierres.</td></tr>'}</tbody></table></div>
-  <div class="card"><h3>Cómo se compone</h3><table class="t"><tbody>${row('Efectivo',T.ef)}${ctas.filter(ct=>T.bancos[ct.id]).map(ct=>row(esc(ct.nombre),T.bancos[ct.id],'tarjetas, débito y QR')).join('')}${row('PedidosYa y otros',T.otros)}${row('Gastos de caja, vales y vouchers de empresa',T.caja,'salió de la caja pero es venta')}${T.vhv?`<tr><td class="xs mut" colspan="3">De todo esto, ${money(T.vhv)} son vouchers Havanna vendidos.</td></tr>`:''}</tbody></table></div></div>
-  ${dias.length>1?`<div class="card"><h3>Día por día</h3><div class="tw"><table class="t"><thead><tr><th>Día</th>${sucs.filter(x=>T.suc[x.id]).map(x=>`<th class="r">${esc(x.nombre)}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>${dias.map(f=>`<tr><td class="sm">${DSEM[(new Date(f+'T12:00:00').getDay()+6)%7]} ${fFecha(f)}</td>${sucs.filter(x=>T.suc[x.id]).map(x=>`<td class="r num">${T.dia[f][x.id]?money(T.dia[f][x.id]):'—'}</td>`).join('')}<td class="r num b">${money(T.dia[f]._)}</td></tr>`).join('')}</tbody></table></div></div>`:''}`}
-function ventaMediosHTML(m){const cs=(D.cie[m]||[]).filter(c=>c.estado==='confirmado');if(!cs.length)return'';
-  const sucs=CFG.sucursales.filter(s=>cs.some(c=>c.suc===s.id)),T={},add=(k,sid,v)=>{if(!v)return;const x=T[k]||(T[k]={});x[sid]=(x[sid]||0)+v;x._=(x._||0)+v};
-  cs.forEach(c=>{const v=ventaMedios(c);add('ef',c.suc,v.ef);Object.entries(v.bancos).forEach(([id,x])=>{add('b:'+id,c.suc,x);add('bancos',c.suc,x)});add('otros',c.suc,v.otros);add('caja',c.suc,v.caja);add('tot',c.suc,v.total)});
-  const tot=(T.tot||{})._||0,pc=v=>tot?pct(v/tot*100):'—';
-  const filas=[['ef','Efectivo',''],['bancos','Bancos (total)','b'],...ADM.cuentas.filter(ct=>T['b:'+ct.id]).map(ct=>['b:'+ct.id,'· '+ct.nombre,'s']),['otros','PedidosYa y otros medios',''],['caja','Gastos de caja, vales y vouchers','']].filter(f=>T[f[0]]);
-  return`<div class="card"><h3>De lo vendido, cuánto entró por cada medio</h3><p class="sm mut" style="margin-top:-6px">${mesNombre(m)}${m===mesDe(hoy())?' en lo que va del mes':''} · solo cierres confirmados por Administración (${cs.length}). Bancos: lo cobrado por posnet o QR, antes de comisiones.</p>
-  <div class="tw"><table class="t"><thead><tr><th>Medio</th><th class="r">Monto</th><th class="r">% de la venta</th>${sucs.map(s=>`<th class="r">${esc(s.nombre)}</th>`).join('')}</tr></thead><tbody>
-  ${filas.map(([k,nom,tp])=>`<tr${tp==='b'?' style="font-weight:700"':''}><td${tp==='s'?' style="padding-left:22px"':''}>${tp==='b'?'<b>'+nom+'</b>':esc(nom)}</td><td class="r num">${money(T[k]._)}</td><td class="r">${pc(T[k]._)}</td>${sucs.map(s=>`<td class="r num sm">${T[k][s.id]?money(T[k][s.id]):'—'}</td>`).join('')}</tr>`).join('')}
-  <tr class="tot"><td>Total vendido</td><td class="r">${money(tot)}</td><td class="r">100%</td>${sucs.map(s=>`<td class="r">${money((T.tot||{})[s.id]||0)}</td>`).join('')}</tr></tbody></table></div></div>`}
-function ownVentas(){
-  const m=SEL.mes,R=metricas(m),Rp=metricas(mesPrev(m));
-  const ss=CFG.sucursales;
-  return`${vdiaHTML()}
-  <h2 class="sec" style="margin-top:22px">Detalle del mes confirmado</h2>${cabMes('Ventas')}
-  ${ventaMediosHTML(m)}
-  <div class="card"><h3>Por sucursal</h3><div class="tw"><table class="t"><thead><tr><th>Sucursal</th><th class="r">Venta</th><th class="r">% del total</th><th class="r">vs mes ant.</th><th class="r">Comensales</th><th class="r">Ticket prom.</th></tr></thead><tbody>
-  ${ss.map(s=>{const a=R.porSuc[s.id]||{},b=Rp.porSuc[s.id]||{};return`<tr><td><b>${esc(s.nombre)}</b></td><td class="r num">${money(a.venta)}</td><td class="r">${R.venta?pct(a.venta/R.venta*100):'—'}</td><td class="r sm">${varPct(a.venta||0,b.venta||0)||'—'}</td><td class="r">${(a.comensales||0).toLocaleString('es-AR')}</td><td class="r num">${a.comensales?money(a.ventaConCom/a.comensales):'—'}</td></tr>`}).join('')}
-  ${R.ventaDir||(Rp.ventaDir)?`<tr><td><b>Venta por afuera</b> <span class="xs mut">${R.vd.cant} venta${R.vd.cant===1?'':'s'}</span></td><td class="r num">${money(R.ventaDir)}</td><td class="r">${R.venta?pct(R.ventaDir/R.venta*100):'—'}</td><td class="r sm">${varPct(R.ventaDir||0,Rp.ventaDir||0)||'—'}</td><td class="r">—</td><td class="r num">—</td></tr>`:''}
-  <tr class="tot"><td>Total</td><td class="r">${money(R.venta)}</td><td></td><td class="r sm">${varPct(R.venta,Rp.venta)}</td><td class="r">${R.comensales.toLocaleString('es-AR')}</td><td class="r">${money(R.ticket)}</td></tr></tbody></table></div></div>
-  <div class="grid g2"><div class="card"><h3>Por turno</h3>${bars(R.porTurno)}</div><div class="card"><h3>Por medio de cobro</h3>${bars(R.porMedio)}</div></div>
-  <div class="card"><h3>Lo que cuesta cobrar por cada medio</h3>${Object.keys(R.descMedio).length?`<div class="tw"><table class="t"><thead><tr><th>Medio</th><th class="r">Cobrado</th><th class="r">Comisión + impuestos</th><th class="r">% costo</th><th class="r">Neto</th></tr></thead><tbody>${Object.entries(R.descMedio).sort((a,b)=>b[1].desc-a[1].desc).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r num">${money(v.bruto)}</td><td class="r num dn">${money(v.desc)}</td><td class="r b">${pct(v.bruto?v.desc/v.bruto*100:0)}</td><td class="r num">${money(v.bruto-v.desc)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Sin cobros bancarios confirmados o sin porcentajes cargados.</div>'}</div>
-  <div class="card"><h3>Venta por día</h3>${diasChart(m,R)}</div>`;
-}
+  <div class="card"><h3>Por sucursal</h3><div class="tw"><table class="t"><thead><tr><th>Sucursal</th><th class="r">Venta</th><th class="r">% del total</th><th class="r">vs mismos turnos de ${esc(mAnt)}</th><th class="r">Comensales</th><th class="r">Ticket prom.</th></tr></thead><tbody>
+  ${sucsV.map(x=>{const a=T.suc[x.id]||{venta:0,com:0,vcom:0},am=A.suc[x.id]||{venta:0},b=P.suc[x.id]||{venta:0};return`<tr><td><b>${esc(x.nombre)}</b></td><td class="r num">${money(a.venta)}</td><td class="r">${pc(a.venta)}</td><td class="r sm">${vtaVar(am.venta,b.venta)} <span class="xs mut">${b.venta?money(b.venta):''}</span></td><td class="r">${a.com.toLocaleString('es-AR')}</td><td class="r num">${a.com?money(a.vcom/a.com):'—'}</td></tr>`}).join('')||'<tr><td colspan="6" class="mut sm">Sin cierres en este período.</td></tr>'}
+  ${vdxT?`<tr><td><b>Venta por afuera</b> <span class="xs mut">${vdx.length} venta${vdx.length===1?'':'s'} · no pasa por la caja</span></td><td class="r num">${money(vdxT)}</td><td class="r">${pc(vdxT)}</td><td class="r sm">—</td><td class="r">—</td><td class="r num">—</td></tr>`:''}
+  <tr class="tot"><td>Total</td><td class="r">${money(T.total)}</td><td></td><td class="r sm">${vtaVar(A.total,P.total)} <span class="xs mut">${money(P.total)}</span></td><td class="r">${T.com.toLocaleString('es-AR')}</td><td class="r">${T.ticket?money(T.ticket):'—'}</td></tr></tbody></table></div></div>
+  ${filasMed.length?`<div class="card"><h3>De lo vendido, cuánto entró por cada medio</h3><p class="sm mut" style="margin-top:-6px">Bancos: lo cobrado por posnet o QR, antes de comisiones.${T.vhv?` De todo esto, ${money(T.vhv)} son vouchers Havanna vendidos.`:''}</p><div class="tw"><table class="t"><thead><tr><th>Medio</th><th class="r">Monto</th><th class="r">% de la venta</th>${sucsV.filter(x=>T.suc[x.id]).map(x=>`<th class="r">${esc(x.nombre)}</th>`).join('')}</tr></thead><tbody>
+  ${filasMed.map(([k,nom,tp])=>`<tr${tp==='b'?' style="font-weight:700"':''}><td${tp==='s'?' style="padding-left:22px"':''}>${esc(nom)}</td><td class="r num">${money(T.med[k]._)}</td><td class="r">${T.cie?pct(T.med[k]._/T.cie*100):'—'}</td>${sucsV.filter(x=>T.suc[x.id]).map(x=>`<td class="r num sm">${T.med[k][x.id]?money(T.med[k][x.id]):'—'}</td>`).join('')}</tr>`).join('')}
+  <tr class="tot"><td>Total vendido en las cajas</td><td class="r">${money(T.cie)}</td><td class="r">100%</td>${sucsV.filter(x=>T.suc[x.id]).map(x=>`<td class="r">${money(T.suc[x.id].venta)}</td>`).join('')}</tr></tbody></table></div></div>`:''}
+  <div class="grid g2"><div class="card"><h3>Por turno</h3>${bars(T.turno)}</div><div class="card"><h3>Por medio de cobro</h3>${bars(T.medio)}</div></div>
+  <div class="card"><h3>Lo que cuesta cobrar por cada medio</h3>${Object.keys(T.descMedio).length?`<div class="tw"><table class="t"><thead><tr><th>Medio</th><th class="r">Cobrado</th><th class="r">Comisión + impuestos</th><th class="r">% costo</th><th class="r">Neto</th></tr></thead><tbody>${Object.entries(T.descMedio).sort((a,b)=>b[1].desc-a[1].desc).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r num">${money(v.bruto)}</td><td class="r num dn">${money(v.desc)}</td><td class="r b">${pct(v.bruto?v.desc/v.bruto*100:0)}</td><td class="r num">${money(v.bruto-v.desc)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Sin cobros bancarios o sin porcentajes cargados.</div>'}</div>
+  ${dias.length>1?`<div class="card"><h3>Día por día</h3><div class="tw"><table class="t"><thead><tr><th>Día</th>${sucsV.filter(x=>T.suc[x.id]).map(x=>`<th class="r">${esc(x.nombre)}</th>`).join('')}<th class="r">Total</th><th class="r">Mismos turnos de ${esc(mAnt)}</th></tr></thead><tbody>${dias.map(f=>{const pf=vtaFechaAnt(f),pv=pf?(P.dia[pf]||{_:0})._:0,av=(A.dia[f]||{_:0})._;return`<tr><td class="sm">${DSEM[(new Date(f+'T12:00:00').getDay()+6)%7]} ${fFecha(f)}</td>${sucsV.filter(x=>T.suc[x.id]).map(x=>`<td class="r num">${T.dia[f][x.id]?money(T.dia[f][x.id]):'—'}</td>`).join('')}<td class="r num b">${money(T.dia[f]._)}</td><td class="r sm">${pv?money(pv)+' '+vtaVar(av,pv):'—'}</td></tr>`}).join('')}</tbody></table></div></div>`:''}`}
+function ownVentas(){return vdiaHTML()}
 function fijosCompHTML(m){const L=fijosComparar(m).filter(x=>x.a>=1||x.b>=1),pm=mesPrev(m);const ta=L.reduce((t,x)=>t+x.a,0),tb=L.reduce((t,x)=>t+x.b,0);const up=L.filter(x=>x.dif>=1).sort((a,b)=>b.dif-a.dif),dn=L.filter(x=>x.dif<=-1);const abierto=(mesInfo(m)||{}).estado!=='cerrado';
   return`<div class="card"><h3>Gastos fijos: ${mesNombre(m)} contra ${mesNombre(pm)}</h3>${abierto?`<p class="sm mut" style="margin-top:-6px">${mesNom(m)} todavía está abierto: se compara lo pagado hasta hoy.</p>`:''}
   <div class="grid g3" style="margin-bottom:10px"><div class="kpi"><div class="l">${mesNom(pm)}</div><div class="v">${money(tb)}</div></div><div class="kpi"><div class="l">${mesNom(m)}</div><div class="v">${money(ta)}</div></div><div class="kpi ${ta-tb>=1?'hl':''}"><div class="l">Diferencia</div><div class="v ${ta-tb>=1?'dn':''}">${ta-tb>=1?'+':''}${money(ta-tb)}</div><div class="d">${varPct(ta,tb)||''}</div></div></div>
@@ -6782,5 +6816,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-05a -->
+<!-- version 2026-12-08a -->
 </html>
