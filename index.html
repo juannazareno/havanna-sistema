@@ -5203,7 +5203,7 @@ function gastoFormHTML(){
    <div class="fld"><label class="f">Tipo</label>${sel('tipo',TIPOS.map(t=>({id:t.id,n:t.n})),'renderGF()')}</div>
    <div class="fld"><label class="f">Caja del mes</label>${ab.length?sel('mes',ab.map(m=>({id:m,n:mesNom(m)}))):'<div class="al w">No hay meses abiertos. Abrí uno en Meses.</div>'}</div>
    <div class="fld"><label class="f">Fecha</label><input class="in" type="date" value="${g.fecha}" onchange="GF.fecha=this.value"></div>
-   <div class="fld"><label class="f">Monto</label><input class="in money" inputmode="decimal" value="${g.monto}" oninput="GF.monto=parseNum(this.value);gfDeb()"></div>`;
+   <div class="fld"><label class="f">Monto</label><input class="in money" inputmode="decimal" value="${g.monto}" oninput="GF.monto=parseNum(this.value);gfDeb();gfRepTot()"></div>`;
   const desde=`<div class="fld"><label class="f">${g.tipo==='prestamo_recibido'||g.tipo==='ingreso'?'Entra a':'Sale de'}</label>${sel('cuenta',ctas,'gfDeb()')}<div class="xs" id="gf-deb" style="margin-top:4px"></div></div>`;
   if(g.mpOp){const o=MPX.rep?mpCruce().ops.find(y=>y.k===g.mpOp):null;h=`<div class="al i" style="grid-column:1/-1"><span>Salida de Mercado Pago${o?` del ${fFecha(o.fecha)} por <b>${money(o.monto)}</b>${o.movs.length?` · ya anotado ${money(o.anotado)}`:''}`:''}. Si son varios gastos (por ejemplo, de varias sucursales), anotá uno y el resto te vuelve a aparecer arriba para anotarlo. El 0,6% de impuesto se suma solo.</span></div>`+h}
   if(g.chqId){const cq=(D.chq||[]).find(y=>y.id===g.chqId);if(cq)h=`<div class="al i" style="grid-column:1/-1">Débito del cheque a <b>${esc(cq.prov)}</b> · ${money(cq.monto)} · vence ${fFecha(cq.fecha)}${cq.nro?' · N° '+esc(cq.nro):''}. Elegí la cuenta de donde se debitó y, si corresponde, el gasto fijo.</div>`+h}
@@ -5213,7 +5213,7 @@ function gastoFormHTML(){
     <div class="fld"><label class="f">Concepto</label>${txt('concepto')}</div>
     <div class="fld"><label class="f">Categoría</label>${g.vdId?`<div class="sm" style="padding:8px 0">Costo de la venta por afuera N° ${esc(String((D.vd.find(v=>v.id===g.vdId)||{}).nro||''))}<div class="xs mut">No suma otra vez como gasto: el costo cuenta en el mes de la venta.</div></div>`:sel('categoria',ADM.categorias.map(c=>({id:c,n:c})))}</div>
     <div class="fld"><label class="f">Empleado (si es un pago a un empleado)</label><select class="in" onchange="gfEmp(this.value)"><option value="">— No es a un empleado —</option>${empOpts(g.empId,'',true)}</select>${g.lfin?(()=>{const LF=D.lfin.find(f=>f.id===g.lfin);return LF?`<div class="xs" style="margin-top:4px;color:var(--blue)">Liquidación final que mandó RRHH: ${money(LF.total)} · falta ${money(lfinFalta(LF))}.</div>`:''})():''}${g.liq&&D.liq[g.liq]?`<div class="xs" style="margin-top:4px;color:var(--blue)">Sueldo de ${mesNom(g.liq)} que mandó RRHH: ${money(liqCalc(D.liq[g.liq],emp(g.empId)).pagar)}${liqPagado(D.liq[g.liq],g.empId)?' · ya pagado '+money(liqPagado(D.liq[g.liq],g.empId)):''} · falta ${money(liqFalta(D.liq[g.liq],emp(g.empId)))}. Si pagás menos, queda el resto pendiente.</div>`:''}</div>
-    <div class="fld"><label class="f">Sucursal</label>${sel('sucursal',[{id:'general',n:'General (se reparte según venta)'},...CFG.sucursales.map(s=>({id:s.id,n:s.nombre}))])}</div>${desde}
+    ${gfRepHTML(sel)}${desde}
     <div class="fld"><label class="f">¿Recibió la factura?</label><div class="seg"><button class="${g.factura?'on okc':''}" onclick="GF.factura=true;renderGF()">Sí</button><button class="${!g.factura?'on bc':''}" onclick="GF.factura=false;renderGF()">No</button></div></div>
     <div class="fld"><label class="f">Foto de factura / comprobante</label><label class="upl">📷 ${g.foto?'Cambiar':'Agregar foto o PDF'}<input type="file" accept="image/*,application/pdf,.pdf" onchange="gfFoto(this)"></label> ${g.foto?'✅':''}</div>`;
   }else if(g.tipo==='anticipo'){
@@ -5236,7 +5236,27 @@ function gastoFormHTML(){
   h+=`</div><button class="btn y full" onclick="gfGuardar()" ${ab.length?'':'disabled'}>${g.id?'Guardar cambios':'Registrar'}</button>`;
   return h;
 }
-function renderGF(){const e=$('#gf');if(e)e.innerHTML=gastoFormHTML();gfDeb()}
+function gfRepPuede(g){return g.tipo==='gasto'&&!g.id&&!g.empId&&!g.lfin&&!g.liq&&!g.chqId&&!g.vdId}
+function gfRepHTML(sel){const g=GF,base=`<div class="fld"><label class="f">Sucursal</label>${sel('sucursal',[{id:'general',n:'General (se reparte según venta)'},...CFG.sucursales.map(s=>({id:s.id,n:s.nombre}))])}${gfRepPuede(g)?`<button class="btn o sm" style="margin-top:6px" onclick="gfRepOn()">Repartir entre sucursales</button>`:''}</div>`;
+  if(!g.rep||!gfRepPuede(g))return base;
+  const tot=Object.entries(g.rep).filter(([k,v])=>v!==''&&v!=null).reduce((a,[k,v])=>a+n(v),0),dif=Math.round((n(g.monto)-tot)*100)/100;
+  return`<div class="fld" style="grid-column:1/-1"><label class="f">Repartir entre sucursales</label><div class="card" style="padding:10px 12px;margin:0">
+  ${CFG.sucursales.map(x=>`<div class="row" style="padding:4px 0"><label class="sm sp"><input type="checkbox" ${g.rep[x.id]!=null?'checked':''} onchange="gfRepSuc('${x.id}',this.checked)"> ${esc(x.nombre)}</label>${g.rep[x.id]!=null?`<input class="in money" inputmode="decimal" style="width:160px" value="${g.rep[x.id]}" oninput="GF.rep['${x.id}']=parseNum(this.value);gfRepTot()">`:''}</div>`).join('')}
+  <div class="row" style="margin-top:6px"><button class="btn o sm" onclick="gfRepIguales()">Partes iguales</button><button class="btn o sm" style="margin-left:6px" onclick="GF.rep=null;renderGF()">No repartir</button><span class="sp"></span><span class="sm" id="gf-rtot">${gfRepTotTxt(tot,dif)}</span></div></div></div>`}
+function gfRepTotTxt(tot,dif){return Math.abs(dif)<0.01?`<span style="color:var(--ok,#2e7d32)">✓ Suma ${money(tot)}</span>`:`<span class="dn">Suma ${money(tot)} · ${dif>0?'falta repartir':'se pasa por'} ${money(Math.abs(dif))}</span>`}
+function gfRepTot(){const e=document.getElementById('gf-rtot');if(!e||!GF.rep)return;const tot=Object.values(GF.rep).filter(v=>v!==''&&v!=null).reduce((a,v)=>a+n(v),0);e.innerHTML=gfRepTotTxt(tot,Math.round((n(GF.monto)-tot)*100)/100)}
+function gfRepOn(){GF.rep={};CFG.sucursales.filter(x=>!/truck|stand|evento/i.test(x.nombre)).forEach(x=>GF.rep[x.id]='');if(!Object.keys(GF.rep).length)CFG.sucursales.forEach(x=>GF.rep[x.id]='');gfRepIguales()}
+function gfRepSuc(id,on){if(on)GF.rep[id]='';else delete GF.rep[id];gfRepIguales()}
+function gfRepIguales(){const ks=Object.keys(GF.rep||{});if(!ks.length){renderGF();return}const t=n(GF.monto),c=Math.floor(t/ks.length*100)/100;let acc=0;ks.forEach((k,i)=>{const v=i===ks.length-1?Math.round((t-acc)*100)/100:c;acc+=v;GF.rep[k]=v});renderGF()}
+async function gfGuardarRep(){const g=GF;const ps=Object.entries(g.rep).filter(([k,v])=>n(v)>0);
+  if(!n(g.monto))return toast('Falta el monto',true);if(!mesesAbiertos().includes(g.mes))return toast('Elegí un mes abierto',true);if(!g.proveedor.trim())return toast('Falta el proveedor o persona',true);
+  if(ps.length<2)return toast('Elegí al menos 2 sucursales con su monto',true);
+  const tot=ps.reduce((a,[k,v])=>a+n(v),0);if(Math.abs(tot-n(g.monto))>=0.01)return toast(`Lo repartido (${money(tot)}) no da el total (${money(g.monto)})`,true);
+  await safe(async()=>{let fotoId=g.fotoId||null;if(g.foto&&g.foto.startsWith('data:'))fotoId=await saveFoto(g.foto);await loadMonth(g.mes);const ts=new Date().toISOString(),grupo=uid();
+    for(const[sid,v]of ps){const x={id:uid(),pctDeb:esBanco(g.cuenta)?n(ADM.debitoPagos):0,tipo:'gasto',mes:g.mes,fecha:g.fecha,cuenta:g.cuenta,monto:Math.round(n(v)*100)/100,proveedor:g.proveedor,concepto:g.concepto,categoria:g.categoria,sucursal:sid,fijoId:g.fijoId||'',factura:!!g.factura,fotoId,empId:'',destino:'',repGrupo:grupo,ts};if(g.mpOp)x.mpOp=g.mpOp;if(g.ia)x.ia=true;
+      await DB.set('mov:'+x.mes+':'+x.id,x);D.mov[x.mes]=(D.mov[x.mes]||[]).filter(y=>y.id!==x.id);D.mov[x.mes].push(x)}
+  },`Registrado en ${ps.length} sucursales`);closeModal();GF=null;render()}
+function renderGF(){const e=$('#gf');if(e){e.innerHTML=gastoFormHTML();try{fmtTodos(e)}catch(x){}}gfDeb()}
 function gfFijo(id){GF.fijoId=id;const f=ADM.fijos.find(x=>x.id===id);if(f){GF.proveedor=GF.proveedor||f.nombre;GF.concepto=f.nombre;GF.categoria=f.categoria||GF.categoria;GF.sucursal=f.sucursal||'general';if(f.cuenta)GF.cuenta=f.cuenta}renderGF()}
 async function gfFoto(inp){if(inp.files[0]){try{GF.foto=await leerArchivo(inp.files[0])}catch(e){return toast(errTxt(e),true)}renderGF()}}
 function liqDeEmp(id){return Object.values(D.liq).filter(L=>L.estado==='enviada'&&liqFalta(L,emp(id))>=1).sort((a,b)=>a.mes<b.mes?-1:1)[0]||null}
@@ -5244,6 +5264,7 @@ function gfEmp(id){GF.empId=id;const e=emp(id);GF.liq='';GF.lfin='';const LF=D.l
 function gfDeb(){const e=document.getElementById('gf-deb');if(!e)return;const g=GF;if(!['gasto','anticipo','ganancia','prestamo_dado'].includes(g.tipo)||!esBanco(g.cuenta)||!n(g.monto)){e.textContent='';return}
   const i=Math.round(n(g.monto)*n(ADM.debitoPagos))/100;e.innerHTML=`<span class="mut">+ ${String(ADM.debitoPagos).replace('.',',')}% impuesto al débito ${money(i)} · sale de la cuenta <b>${money(n(g.monto)+i)}</b></span>`}
 async function gfGuardar(){
+  if(GF&&GF.rep&&gfRepPuede(GF))return gfGuardarRep();
   const g=GF;if(!n(g.monto))return toast('Falta el monto',true);
   if(g.vdId&&g.id){if(g.tipo!=='gasto')return toast('Este pago es de una compra de venta por afuera: no se puede cambiar el tipo',true);const V=(D.vd||[]).find(v=>v.id===g.vdId),C=V&&vdCompras(V).find(c=>(c.pagos||[]).some(p=>p.movId===g.id));if(C){const pg=(C.pagos||[]).find(p=>p.movId===g.id),max=n(C.monto)-vdCompPagado(C)-vdCompCheq(C)+n(pg.monto);if(n(g.monto)>max+0.5)return toast(`Es más que la compra: como mucho ${money(max)}`,true)}}
   if(!mesesAbiertos().includes(g.mes))return toast('Elegí un mes abierto',true);
@@ -7019,5 +7040,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-09b -->
+<!-- version 2026-12-09c -->
 </html>
