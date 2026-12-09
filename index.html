@@ -273,7 +273,7 @@ window.addEventListener('unhandledrejection',e=>{const r=e.reason,ev=r&&typeof E
 /* historial de cambios: cada alta, modificación o baja queda registrada con quién y cuándo */
 const AUD={raw:{},
   prev(k){if(this.raw[k]){try{return JSON.parse(this.raw[k])}catch(e){}}return this.antes(k)},
-  tipos:{'cie:':'Cierre','mov:':'Movimiento','pre:':'Préstamo','vou:':'Voucher','aho:':'Caja de ahorro','mes:':'Mes','rt:':'Saldo / conteo','ant:':'Anticipo','seq:':'Numeración','vac:':'Vacaciones','liq:':'Liquidación de sueldos','nov:':'Novedad de legajo','pag:':'Pago a empleado','lfin:':'Liquidación final','gri:':'Grilla de turnos','stk:':'Stock del turno','est:':'Producto estrella','prv:':'Proveedor','ocp:':'Pedido a proveedor','ppg:':'Pago a proveedor','dec:':'Decomiso','aud:':'Auditoría de calidad','fal:':'Falla de calidad','ctp:':'Control de producto','fic:':'Ficha de producto','rec:':'Reclamo de cliente','cen:':'Compra encubierta','caf:':'Video del café','cpl:':'Plan de visitas de Calidad','ren:':'Rendición de Calidad','pac:':'Plan de acción de Calidad','cpr:':'Pregunta de capacitación','cap:':'Capacitación','eva:':'Evaluación de empleado','npr:':'Novedad de producto','npi:':'Novedad implementada en sucursal','npl:':'Lectura de novedad de producto','mtt:':'Tarea de mantenimiento','mtr:':'Rutina de mantenimiento','mpg:':'Pago de mantenimiento','mgs:':'Gasto de la caja de mantenimiento','mcj:':'Entrega de caja de mantenimiento','mrd:':'Rendición de caja de mantenimiento','mri:':'Reintegro del pádel','grl:':'Bitácora del gerente','dst:':'Diferencia de stock','act:':'Activo de los dueños','mlp:':'Limpieza profunda','skc:':'Control de stock','mkc:':'Contenido de marketing','mkm:':'Campaña de marketing','mkr:':'Números de redes','mkp:':'Cartelería','mkpc:':'Cartelería colocada','grs:':'Resumen del gerente'},
+  tipos:{'cie:':'Cierre','mov:':'Movimiento','pre:':'Préstamo','vou:':'Voucher','aho:':'Caja de ahorro','mes:':'Mes','rt:':'Saldo / conteo','ant:':'Anticipo','seq:':'Numeración','vac:':'Vacaciones','liq:':'Liquidación de sueldos','nov:':'Novedad de legajo','pag:':'Pago a empleado','lfin:':'Liquidación final','gri:':'Grilla de turnos','stk:':'Stock del turno','est:':'Producto estrella','prv:':'Proveedor','ocp:':'Pedido a proveedor','ppg:':'Pago a proveedor','dec:':'Decomiso','aud:':'Auditoría de calidad','fal:':'Falla de calidad','ctp:':'Control de producto','fic:':'Ficha de producto','rec:':'Reclamo de cliente','cen:':'Compra encubierta','caf:':'Video del café','cpl:':'Plan de visitas de Calidad','ren:':'Rendición de Calidad','pac:':'Plan de acción de Calidad','cpr:':'Pregunta de capacitación','cap:':'Capacitación','eva:':'Evaluación de empleado','npr:':'Novedad de producto','npi:':'Novedad implementada en sucursal','npl:':'Lectura de novedad de producto','mtt:':'Tarea de mantenimiento','mtr:':'Rutina de mantenimiento','mpg:':'Pago de mantenimiento','mgs:':'Gasto de la caja de mantenimiento','mcj:':'Entrega de caja de mantenimiento','mrd:':'Rendición de caja de mantenimiento','mri:':'Reintegro del pádel','grl:':'Bitácora del gerente','dst:':'Diferencia de stock','act:':'Activo de los dueños','mlp:':'Limpieza profunda','mpx:':'Movimiento de Mercado Pago','skc:':'Control de stock','mkc:':'Contenido de marketing','mkm:':'Campaña de marketing','mkr:':'Números de redes','mkp:':'Cartelería','mkpc:':'Cartelería colocada','grs:':'Resumen del gerente'},
   quien(){try{if(!S)return'Sistema';if(S.role==='compras')return'Compras';if(S.role==='calidad')return'Calidad';if(S.role==='mant')return'Mantenimiento';if(S.role==='mkt')return'Marketing';if(S.role==='stock')return'Control de stock';if(S.role==='emp')return S.nombre+' (empleado)';return S.role==='enc'?`${S.nombre} (${suc(S.suc).nombre} · ${S.turno})`:S.role==='admin'?'Administración':S.role==='rrhh'?'RRHH':S.role==='gerente'?'Gerente general':'Dueños'}catch(e){return'—'}},
   pref(k){return Object.keys(this.tipos).find(p=>k.startsWith(p))||(k==='adm'||k==='cfg'||k==='carta'||k==='calcfg'||k==='calcarta'||k==='calcafe'||k==='calcob'||k==='calini'||k==='mantcfg'||k==='mktcfg'||k==='costocfg'?k:null)},
   antes(k){try{const p=this.pref(k);if(!p)return null;const id=k.split(':').pop();
@@ -1012,7 +1012,7 @@ async function doLogin(){
     S={role:'rrhh',nombre:'RRHH'};tab='novedades';
   }else if(r==='admin'){
     if(pin!==CFG.pins.admin)return toast('Clave incorrecta',true);
-    S={role:'admin',nombre:'Administración'};tab='cierres';
+    S={role:'admin',nombre:'Administración'};tab='cierres';setTimeout(()=>{if(!/[?&]local=1/.test(location.search))mpCargar()},2000);
   }else{
     if(pin===CFG.pins.dueno&&pin===CFG.pins.gerente)return modal('¿Cómo entrás?',`<div class="row"><button class="btn y" style="flex:1" onclick="closeModal();loginComo('dueno')">Dueños</button><button class="btn o" style="flex:1" onclick="closeModal();loginComo('gerente')">Gerente general</button></div>`);
     if(pin===CFG.pins.dueno)S={role:'dueno',nombre:'Dueños'};
@@ -5205,6 +5205,7 @@ function gastoFormHTML(){
    <div class="fld"><label class="f">Fecha</label><input class="in" type="date" value="${g.fecha}" onchange="GF.fecha=this.value"></div>
    <div class="fld"><label class="f">Monto</label><input class="in money" inputmode="decimal" value="${g.monto}" oninput="GF.monto=parseNum(this.value);gfDeb()"></div>`;
   const desde=`<div class="fld"><label class="f">${g.tipo==='prestamo_recibido'||g.tipo==='ingreso'?'Entra a':'Sale de'}</label>${sel('cuenta',ctas,'gfDeb()')}<div class="xs" id="gf-deb" style="margin-top:4px"></div></div>`;
+  if(g.mpOp){const o=MPX.rep?mpCruce().ops.find(y=>y.k===g.mpOp):null;h=`<div class="al i" style="grid-column:1/-1"><span>Salida de Mercado Pago${o?` del ${fFecha(o.fecha)} por <b>${money(o.monto)}</b>${o.movs.length?` · ya anotado ${money(o.anotado)}`:''}`:''}. Si son varios gastos (por ejemplo, de varias sucursales), anotá uno y el resto te vuelve a aparecer arriba para anotarlo. El 0,6% de impuesto se suma solo.</span></div>`+h}
   if(g.chqId){const cq=(D.chq||[]).find(y=>y.id===g.chqId);if(cq)h=`<div class="al i" style="grid-column:1/-1">Débito del cheque a <b>${esc(cq.prov)}</b> · ${money(cq.monto)} · vence ${fFecha(cq.fecha)}${cq.nro?' · N° '+esc(cq.nro):''}. Elegí la cuenta de donde se debitó y, si corresponde, el gasto fijo.</div>`+h}
   if(g.tipo==='gasto'){
     h+=`<div class="fld"><label class="f">Gasto fijo</label><select class="in" onchange="gfFijo(this.value)"><option value="">No, es un gasto variable</option>${ADM.fijos.map(f=>`<option value="${f.id}" ${g.fijoId===f.id?'selected':''}>${esc(f.nombre)}</option>`).join('')}</select></div>
@@ -5256,10 +5257,10 @@ async function gfGuardar(){
   await safe(async()=>{
     let fotoId=g.fotoId||null;if(g.foto&&g.foto.startsWith('data:'))fotoId=await saveFoto(g.foto);
     if(g.tipo.startsWith('prestamo')){
-      const p={id:g.id||uid(),pctDeb:esBanco(g.cuenta)?n(ADM.debitoPagos):0,mes:g.mes,fecha:g.fecha,cuenta:g.cuenta,monto:n(g.monto),negocio:g.negocio,detalle:g.concepto,sentido:g.tipo==='prestamo_dado'?'dado':'recibido',estado:'pendiente',ts:new Date().toISOString()};
+      const p={id:g.id||uid(),pctDeb:esBanco(g.cuenta)?n(ADM.debitoPagos):0,mes:g.mes,fecha:g.fecha,cuenta:g.cuenta,monto:n(g.monto),negocio:g.negocio,detalle:g.concepto,sentido:g.tipo==='prestamo_dado'?'dado':'recibido',estado:'pendiente',ts:new Date().toISOString()};if(g.mpOp)p.mpOp=g.mpOp;
       await DB.set('pre:'+p.id,p);D.pre=D.pre.filter(x=>x.id!==p.id);D.pre.push(p);
     }else{
-      const x={id:g.id||uid(),pctDeb:esBanco(g.cuenta)?n(ADM.debitoPagos):0,tipo:g.tipo,mes:g.mes,fecha:g.fecha,cuenta:g.cuenta,monto:n(g.monto),proveedor:g.tipo==='anticipo'?(emp(g.empId)||{}).nombre:g.proveedor,concepto:g.concepto,categoria:g.tipo==='gasto'?g.categoria:'',sucursal:g.tipo==='gasto'?g.sucursal:'',fijoId:g.tipo==='gasto'?g.fijoId:'',factura:g.tipo==='gasto'?!!g.factura:true,fotoId,empId:g.empId||'',destino:g.tipo==='transfer'?g.destino:'',ts:new Date().toISOString()};if(g.vdId&&x.tipo==='gasto')x.vdId=g.vdId;if(g.ia)x.ia=true;if(x.tipo==='gasto'&&(g._antOk||g.antOk))x.antOk=true;
+      const x={id:g.id||uid(),pctDeb:esBanco(g.cuenta)?n(ADM.debitoPagos):0,tipo:g.tipo,mes:g.mes,fecha:g.fecha,cuenta:g.cuenta,monto:n(g.monto),proveedor:g.tipo==='anticipo'?(emp(g.empId)||{}).nombre:g.proveedor,concepto:g.concepto,categoria:g.tipo==='gasto'?g.categoria:'',sucursal:g.tipo==='gasto'?g.sucursal:'',fijoId:g.tipo==='gasto'?g.fijoId:'',factura:g.tipo==='gasto'?!!g.factura:true,fotoId,empId:g.empId||'',destino:g.tipo==='transfer'?g.destino:'',ts:new Date().toISOString()};if(g.vdId&&x.tipo==='gasto')x.vdId=g.vdId;if(g.ia)x.ia=true;if(g.mpOp)x.mpOp=g.mpOp;if(x.tipo==='gasto'&&(g._antOk||g.antOk))x.antOk=true;
       if(g.id&&g._mesOrig&&g._mesOrig!==x.mes){await DB.del('mov:'+g._mesOrig+':'+x.id);D.mov[g._mesOrig]=(D.mov[g._mesOrig]||[]).filter(y=>y.id!==x.id)}
       await DB.set('mov:'+x.mes+':'+x.id,x);await loadMonth(x.mes);D.mov[x.mes]=(D.mov[x.mes]||[]).filter(y=>y.id!==x.id);D.mov[x.mes].push(x);
       if(x.tipo==='pase'){x.mesDestino=g.mesDestino;x.destino=g.destino;x.pctDeb=0;await DB.set('mov:'+x.mes+':'+x.id,x);
@@ -5288,13 +5289,94 @@ let GFILT='todos';
 function admGastos(){
   const m=SEL.mes;const ls=(D.mov[m]||[]).slice().sort((a,b)=>a.fecha<b.fecha?1:-1).filter(x=>GFILT==='todos'||(GFILT==='sinfac'?x.tipo==='gasto'&&!x.factura&&!movFranq(x):x.tipo===GFILT));
   const tn=t=>t==='arendir'?'Caja de mantenimiento (a rendir)':t==='pase_in'?'Pase recibido de otro mes':(TIPOS.find(x=>x.id===t)||{n:t}).n;
-  return`<div class="row" style="margin-bottom:12px"><h2 class="sec sp" style="margin:0">Gastos y movimientos</h2>${mesSelect('setMes(this.value)')}<button class="btn y" onclick="gfNuevo()">+ Nuevo</button></div>
+  return`${mpAviso()}<div class="row" style="margin-bottom:12px"><h2 class="sec sp" style="margin:0">Gastos y movimientos</h2>${mesSelect('setMes(this.value)')}<button class="btn y" onclick="gfNuevo()">+ Nuevo</button></div>
   <div class="row" style="margin-bottom:10px"><div class="seg">${[['todos','Todos'],['gasto','Gastos'],['sinfac','Sin factura'],['anticipo','Anticipos'],['transfer','Transferencias'],['ganancia','Ganancia']].map(([k,t])=>`<button class="${GFILT===k?'on':''}" onclick="GFILT='${k}';render()">${t}</button>`).join('')}</div></div>
   <div class="card">${ls.length?`<div class="tw"><table class="t"><thead><tr><th>Fecha</th><th>Tipo</th><th>Proveedor / detalle</th><th>Cuenta</th><th>Sucursal</th><th class="r">Monto</th><th>Factura</th><th></th></tr></thead><tbody>
   ${ls.map(x=>`<tr><td>${fFecha(x.fecha)}</td><td class="sm">${esc(tn(x.tipo))}${x.fijoId?' <span class="pill p-n">Fijo</span>':''}${x.vdId?` <span class="pill p-i">Venta por afuera N° ${esc(String((D.vd.find(v=>v.id===x.vdId)||{}).nro||''))}</span>`:''}${x.ia?' <span class="pill p-n" title="Lo completó el asistente">🤖</span>':''}</td><td><b>${esc(x.proveedor||'')}</b><div class="xs mut">${esc(x.concepto||'')} ${x.categoria?'· '+esc(x.categoria):''}</div></td><td class="sm">${esc(cuentaNom(x.cuenta))}${x.tipo==='transfer'?' → '+esc(cuentaNom(x.destino)):''}</td><td class="sm">${x.tipo==='gasto'?esc(sucNom(x.sucursal)):''}</td><td class="r num b">${money(x.monto)}</td><td>${x.tipo==='gasto'?`<button class="pill ${x.factura?'p-ok':'p-bad'}" style="border:none" onclick="gfFactura('${m}','${x.id}')">${x.factura?'Sí':'No'}</button>`:''}${x.fotoId?` <button class="lnk" onclick="verFotoId('${x.fotoId}')">ver</button>`:''}</td><td class="r" style="white-space:nowrap">${x.mant?'<span class="xs mut">Mantenimiento</span>':`<button class="btn sm o" onclick="gfEditar('${m}','${x.id}')">✎</button> <button class="btn sm o" onclick="gfBorrar('${m}','${x.id}')">🗑</button>`}</td></tr>`).join('')}
   <tr class="tot"><td colspan="5">Total</td><td class="r">${money(sum(ls))}</td><td colspan="2"></td></tr></tbody></table></div>`:'<div class="empty">No hay movimientos.</div>'}</div>
   <p class="xs mut">Las comisiones e impuestos de los cobros con banco se ven en la pestaña Impuestos. Los préstamos entre negocios se ven en la pestaña Préstamos.</p>`;
 }
+/* Mercado Pago: lectura de la cuenta (solo lee, no mueve plata) */
+let MPX={ini:0,todos:false,nom:{},rep:null,arch:'',cargando:false,err:'',pedido:0,links:{},ver:'falta',t:null,cache:null};
+const MP_DESDE='2026-12-01';
+const MP_NOM={payout:'Transferencia',payment:'Pago',refund:'Devolución a un cliente'};
+const MP_TSAL=['gasto','anticipo','ganancia','transfer','arendir'];
+const mpDia=(f,d)=>{const x=new Date(f+'T12:00:00');x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
+async function mpF(b){if(/[?&]local=1/.test(location.search))throw new Error('Modo de prueba: sin conexión con Mercado Pago');const r=await fetch(SB_URL+'/functions/v1/mp',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({...b,rol:S.role,pin:String((CFG.pins||{})[S.role]??'')})});let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error||('Mercado Pago no respondió ('+r.status+')'));return j}
+function mpRender(){if(S&&S.role==='admin'&&tab==='gastos'&&!CD&&!$('#modal.on'))render()}
+async function mpCargar(forzar){
+  if(MPX.cargando)return;MPX.cargando=true;MPX.err='';mpRender();
+  try{
+    const[lk,l]=await Promise.all([DB.list('mpx:'),mpF({accion:'reporte_lista'})]);
+    MPX.links={};(lk||[]).forEach(x=>{if(x&&x.k)MPX.links[x.k]=x});
+    const ls=(l.lista||[]).slice().sort((a,b)=>String(a.hasta)===String(b.hasta)?(String(a.creado)<String(b.creado)?1:-1):(String(a.hasta)<String(b.hasta)?1:-1));
+    const ult=ls[0]||null;
+    if(MPX.pedido&&ult&&new Date(ult.creado).getTime()>=MPX.pedido-120e3)MPX.pedido=0;
+    const viejo=!ult||Date.now()-new Date(ult.creado).getTime()>60*60e3;
+    if((viejo||forzar)&&Date.now()-n(LS.getItem('hv-mp-ped'))>10*60e3){
+      const h=hoy();let d=mesPrev(mesDe(h))+'-01';if(d<MP_DESDE)d=MP_DESDE;
+      await mpF({accion:'reporte_pedir',desde:mpDia(d,-5),hasta:h});LS.setItem('hv-mp-ped',String(Date.now()));MPX.pedido=Date.now();
+    }else if(forzar)toast('Ya se pidió a Mercado Pago hace un rato: tarda unos minutos y se actualiza solo.');
+    if(ult&&ult.archivo!==MPX.arch){
+      const r=await mpF({accion:'reporte_leer',archivo:ult.archivo});
+      MPX.rep={...ult,filas:r.filas||[]};MPX.arch=ult.archivo;MPX.cache=null;
+      try{const L=[];L.vis={};const o0=mpOps().map(o=>o.fecha).sort()[0]||hoy();for(let d=mpDia(o0,-1);d<=hoy();d=mpDia(d,4)){let h=mpDia(d,3);if(h>hoy())h=hoy();const mv=await mpF({accion:'movimientos',desde:d,hasta:h});(mv.movimientos||[]).forEach(x=>{if(x.sentido==='sale'&&!L.vis[x.id]){L.vis[x.id]=1;L.push(x)}})}
+        MPX.nom={};L.forEach(x=>MPX.nom[String(x.id)]={d:String(x.descripcion||'').trim(),op:x.operacion||''})}catch(e){console.error(e)}
+      const ms=new Set([mesDe(hoy()),mesPrev(mesDe(hoy()))]);for(const m of ms)await loadMonth(m);
+    }
+  }catch(e){MPX.err=errTxt(e)}
+  MPX.cargando=false;clearTimeout(MPX.t);
+  if(MPX.pedido&&Date.now()-MPX.pedido<20*60e3)MPX.t=setTimeout(()=>mpCargar(),60e3);
+  mpRender();
+}
+function mpNombre(x){const i=MPX.nom[String(x.id)]||null,d=i&&!/^(varios|bank transfer|payment - scheduled)?$/i.test(i.d)?i.d:'';
+  if(/^fee/.test(x.descripcion))return'Comisión de Mercado Pago';
+  if(x.descripcion==='payment'&&i){const t=i.op==='recurring_payment'?'Débito automático':i.op==='money_transfer'?'Transferencia':'Pago / débito';return t+(d?' · '+d:'')}
+  return MP_NOM[x.descripcion]||x.descripcion}
+function mpQuien(o){const i=MPX.nom[o.id];return i&&!/^(varios|bank transfer|payment - scheduled)?$/i.test(i.d)?i.d:''}
+function mpOps(){return((MPX.rep&&MPX.rep.filas)||[]).filter(x=>x.tipo!=='total'&&x.tipo!=='initial_available_balance'&&n(x.sale)>0&&!/^reserve/.test(x.descripcion)&&x.fecha&&x.fecha.slice(0,10)>=MP_DESDE).map(x=>({k:String(x.id)+'-'+x.descripcion,id:String(x.id),fecha:x.fecha.slice(0,10),hora:x.fecha.slice(11,16),monto:n(x.sale),tipo:x.descripcion,nom:mpNombre(x)}))}
+function mpMovs(desde,hasta){const L=[];Object.entries(D.mov).forEach(([m,a])=>(a||[]).forEach(x=>{if(x.cuenta==='mp'&&MP_TSAL.includes(x.tipo)&&x.fecha>=desde&&x.fecha<=hasta)L.push({x,m,real:Math.round(n(x.monto)*(1+n(x.pctDeb)/100)*100)/100})}));
+  D.pre.forEach(p=>{if(p.sentido==='dado'&&p.cuenta==='mp'&&p.fecha>=desde&&p.fecha<=hasta)L.push({x:{...p,proveedor:'Préstamo a '+p.negocio,concepto:p.detalle||''},m:p.mes,real:Math.round(n(p.monto)*(1+n(p.pctDeb)/100)*100)/100,pre:true})});return L}
+function mpMismoProv(ps){const w=p=>new Set(nzA(String(p||'')).split(/[^a-z0-9]+/).filter(x=>x.length>=4));const ws=ps.map(w);return[...ws[0]].some(x=>ws.every(z=>z.has(x)))}
+function mpCruce(){
+  const movsAll=Object.values(D.mov).reduce((a,x)=>a+(x||[]).length,0),tsMax=Object.values(D.mov).flat().reduce((a,x)=>x&&x.ts>a?x.ts:a,'');
+  const key=MPX.arch+'|'+movsAll+'|'+tsMax+'|'+D.pre.length+'|'+JSON.stringify(MPX.links).length;
+  if(MPX.cache&&MPX.cache.key===key)return MPX.cache.r;
+  const ops=mpOps();if(!ops.length){const r={ops:[],sobran:[]};MPX.cache={key,r};return r}
+  const fs=ops.map(o=>o.fecha).sort(),desde=fs[0],hasta=fs[fs.length-1];
+  const movs=mpMovs(mpDia(desde,-5),mpDia(String((MPX.rep&&MPX.rep.creado)||'').slice(0,10)||hasta,2)),usado=new Set();
+  ops.forEach(o=>{o.movs=[];o.auto=false;const lk=MPX.links[o.k];o.estado=lk&&lk.estado==='nogasto'?'nogasto':'falta';o.lk=lk||null;
+    movs.forEach((v,i)=>{if(!usado.has(i)&&v.x.mpOp===o.k){o.movs.push(v);usado.add(i)}})});
+  ops.filter(o=>o.estado==='falta'&&!o.movs.length).sort((a,b)=>b.monto-a.monto).forEach(o=>{
+    const c=movs.map((v,i)=>[v,i]).filter(([v,i])=>!usado.has(i)&&!v.x.mpOp&&v.x.fecha>=mpDia(o.fecha,-5)&&v.x.fecha<=mpDia(o.fecha,1)&&v.real<=o.monto+3).sort((a,b)=>b[0].real-a[0].real);
+    let hit=null;for(const[v,i]of c)if(Math.abs(v.real-o.monto)<=2){hit=[i];break}
+    if(!hit&&c.length>1&&c.length<=40){const N=c.length;let it=0;for(let q=2;q<=5&&!hit;q++){const idx=[];const tol=1+q;
+      const rec=(st,s)=>{if(++it>300000)return false;if(idx.length===q)return Math.abs(s-o.monto)<=tol&&mpMismoProv(idx.map(j=>c[j][0].x.proveedor));for(let j=st;j<N;j++){if(s+c[j][0].real>o.monto+tol)continue;idx.push(j);if(rec(j+1,s+c[j][0].real))return true;idx.pop()}return false};
+      if(rec(0,0))hit=idx.map(j=>c[j][1])}}
+    if(hit){hit.forEach(i=>{usado.add(i);o.movs.push(movs[i])});o.auto=true}});
+  ops.forEach(o=>{if(o.estado==='nogasto')return;const s=o.movs.reduce((a,v)=>a+v.real,0);o.anotado=Math.round(s*100)/100;o.falta=Math.round((o.monto-s)*100)/100;o.estado=o.movs.length&&Math.abs(o.falta)<=2+o.movs.length?'ok':'falta'});
+  const fin=String((MPX.rep&&MPX.rep.creado)||'').slice(0,10)||hasta;const sobran=movs.filter((v,i)=>!usado.has(i)&&v.x.fecha>=desde&&v.x.fecha<mpDia(fin,-1));
+  const r={ops:ops.sort((a,b)=>(a.fecha+a.hora)<(b.fecha+b.hora)?1:-1),sobran};MPX.cache={key,r};return r}
+function mpFaltan(){return MPX.rep?mpCruce().ops.filter(o=>o.estado==='falta').length:0}
+function mpAnotar(k){const o=mpCruce().ops.find(x=>x.k===k);if(!o)return;const ab=mesesAbiertos();if(!ab.length)return toast('No hay meses abiertos',true);
+  const base=Math.round((o.estado==='falta'&&o.movs.length?o.falta:o.monto)/(1+n(ADM.debitoPagos)/100)*100)/100;
+  gfNuevo({cuenta:'mp',fecha:o.fecha,monto:base,mpOp:o.k,mes:ab.includes(mesDe(o.fecha))?mesDe(o.fecha):ab[ab.length-1],categoria:/^fee/.test(o.tipo)?(ADM.categorias.find(c=>/comisi/i.test(c))||ADM.categorias[0]):undefined,proveedor:/^fee/.test(o.tipo)?'Mercado Pago':(mpQuien(o)||undefined)});setTimeout(gfDeb,0)}
+function mpNoGasto(k){const o=mpCruce().ops.find(x=>x.k===k);if(!o)return;
+  modal('No es un gasto',`<p class="sm">${esc(o.nom)} del ${fFecha(o.fecha)} por <b>${money(o.monto)}</b>.</p><div class="fld"><label class="f">¿Qué es?</label><select class="in" id="mpn-m"><option>Pase a otra cuenta nuestra (ya anotado)</option><option>Ya está anotado de otra forma</option><option>Otro</option></select></div><div class="fld"><label class="f">Detalle (opcional)</label><input class="in" id="mpn-d"></div><button class="btn y full" onclick="mpNoGastoOk('${esc(k)}')">Guardar</button>`)}
+async function mpNoGastoOk(k){const o=mpCruce().ops.find(x=>x.k===k);if(!o)return;const x={k,id:k,estado:'nogasto',monto:o.monto,fecha:o.fecha,motivo:$('#mpn-m').value,detalle:$('#mpn-d').value.trim(),por:S.nombre||'Administración',ts:new Date().toISOString()};
+  await safe(()=>DB.set('mpx:'+k,x),'Listo');MPX.links[k]=x;MPX.cache=null;closeModal();render()}
+async function mpNoGastoDeshacer(k){const p=MPX.links[k];if(!p)return;const x={...p,estado:'deshecho',ts:new Date().toISOString()};await safe(()=>DB.set('mpx:'+k,x),'Volvió a "Falta anotar"');MPX.links[k]=x;MPX.cache=null;render()}
+function mpAviso(){
+  if(!(S&&S.role==='admin'))return'';
+  if(!MPX.rep&&!MPX.cargando&&!MPX.err&&!MPX.ini){MPX.ini=1;setTimeout(()=>mpCargar(),0)}
+  if(!MPX.rep)return'';
+  const F=mpCruce().ops.filter(o=>o.estado==='falta');if(!F.length)return'';
+  const ver=MPX.todos?F:F.slice(0,3);
+  return`<div class="card" style="margin-bottom:12px;border-left:4px solid var(--y,#f2c94c);padding:12px 14px">
+  <div class="row" style="margin-bottom:6px"><b>💳 Salió plata de Mercado Pago que no está anotada</b><span class="sp"></span><span class="sm mut">${F.length} · ${money(F.reduce((a,o)=>a+(o.movs.length?o.falta:o.monto),0))}</span></div>
+  ${ver.map(o=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line,#eee)"><span class="sm" style="min-width:110px">${fFecha(o.fecha)} <span class="xs mut">${o.hora}</span></span><span class="sm sp">${esc(o.nom)}${o.movs.length?` <span class="xs" style="color:var(--blue)">· ya anotado ${money(o.anotado)}, falta ${money(o.falta)}</span>`:''}</span><b class="num" style="margin-right:10px">${money(o.movs.length?o.falta:o.monto)}</b><button class="btn y sm" onclick="mpAnotar('${esc(o.k)}')">Sí, anotar</button><button class="btn o sm" style="margin-left:6px" onclick="mpNoGasto('${esc(o.k)}')" title="Pase entre cuentas nuestras o algo ya anotado de otra forma">No es un gasto</button></div>`).join('')}
+  ${F.length>3?`<button class="btn o sm" style="margin-top:6px" onclick="MPX.todos=!MPX.todos;render()">${MPX.todos?'Ver menos':'Ver los '+F.length}</button>`:''}
+  </div>`}
 function impuestosMes(m){const dias={},tot={},porCta={};
   (D.cie[m]||[]).filter(c=>c.estado==='confirmado').forEach(c=>{const r=calc(c);Object.entries(r.descC).forEach(([k,v])=>{const d=dias[c.fecha]||(dias[c.fecha]={});d[k]=(d[k]||0)+v;tot[k]=(tot[k]||0)+v});Object.entries(r.cuentas).forEach(([id,o])=>{if(o.desc)porCta[cuentaNom(id)]=(porCta[cuentaNom(id)]||0)+o.desc})});
   const kp='Imp. al débito en pagos';const addP=(f,v,cta)=>{if(!v)return;const d=dias[f]||(dias[f]={});d[kp]=(d[kp]||0)+v;tot[kp]=(tot[kp]||0)+v;porCta[cuentaNom(cta)]=(porCta[cuentaNom(cta)]||0)+v};
@@ -6933,5 +7015,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-08e -->
+<!-- version 2026-12-09a -->
 </html>
