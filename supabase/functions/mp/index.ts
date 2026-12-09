@@ -20,6 +20,7 @@ const MP = "https://api.mercadopago.com";
 /* Las ÚNICAS direcciones de Mercado Pago que esta función puede consultar (todas de lectura). */
 const PERMITIDAS = [
   /^\/users\/me$/,                                   // de quién es la cuenta
+  /^\/users\/\d+$/,                                  // datos públicos (apodo) de quien recibió una transferencia
   /^\/users\/\d+\/mercadopago_account\/balance$/,    // saldo disponible y a acreditar
   /^\/v1\/payments\/search\?[\w=&.:%+\-]*$/,         // lista de cobros y pagos
   /^\/users\/\d+\/stores\/search\?[\w=&]*$/,          // locales de la cuenta (para saber qué sucursal es)
@@ -99,6 +100,7 @@ function limpiar(p: any, sentido: "entra" | "sale") {
     descripcion: (p.description || "").slice(0, 120), referencia: (p.external_reference || "").slice(0, 60),
     caja: p.pos_id || null, local: p.store_id || null,
     terminal: p.point_of_interaction?.type || null,
+    destino: sentido === "sale" ? (p.collector_id || p.collector?.id || null) : null,
   };
 }
 
@@ -142,6 +144,19 @@ export async function atender(req: Request): Promise<Response> {
         }
       }
       return json({ movimientos: todos, ts: new Date().toISOString() });
+    }
+    if (accion === "usuarios") {
+      // a quién se le transfirió (otra cuenta de Mercado Pago): solo el apodo y el nombre públicos
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map((x: unknown) => Number(x)).filter((x: number) => Number.isInteger(x) && x > 0).slice(0, 40);
+      const out: Record<string, string> = {};
+      for (const id of [...new Set(ids)]) {
+        try {
+          const u = await mpGet(`/users/${id}`);
+          const nom = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+          out[String(id)] = String(nom || u.nickname || "").slice(0, 80);
+        } catch { out[String(id)] = ""; }
+      }
+      return json({ usuarios: out, ts: new Date().toISOString() });
     }
     if (accion === "locales") {
       const me = await mpGet("/users/me");
