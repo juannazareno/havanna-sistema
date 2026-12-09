@@ -1359,12 +1359,16 @@ function legajoEventos(e){const ev=[];
   capEventos(e).forEach(x=>ev.push(x));
   if(e.baja)ev.push({f:e.baja,tipo:'Baja',txt:(e.bajaMotivo||'')+(e.bajaObs?' · '+e.bajaObs:''),por:'',cls:'p-bad'});
   return ev.filter(x=>x.f).sort((a,b)=>a.f<b.f?1:-1)}
+function empAdcHTML(e){const L=(D.adc||[]).filter(x=>x.empId===e.id&&x.estado!=='anulado').sort((a,b)=>(a.desde||'')<(b.desde||'')?1:-1);const m=mesDe(hoy());
+  if(!L.length)return'<div class="sm mut">No tiene adelantos en cuotas.</div>';
+  return`<div class="tw"><table class="t"><thead><tr><th>Desde</th><th class="r">Se le prestó</th><th>Cuotas</th><th class="r">Ya descontado</th><th class="r">Falta devolver</th><th>Este mes</th></tr></thead><tbody>${L.map(x=>{const des=adcDescontado(x,m),f=Math.max(0,n(x.monto)-des),q=adcCuota(x,m);return`<tr><td>${mesNom(x.desde)}</td><td class="r num">${money(x.monto)}</td><td>${x.cuotas}</td><td class="r num">${money(des)}</td><td class="r num b">${f>0.5?money(f):'<span class="pill p-ok">Terminado</span>'}</td><td class="sm">${q?(q.final?'lo que falta':'cuota '+q.k+' de '+q.N)+': '+money(q.monto):'—'}</td></tr>`}).join('')}</tbody></table></div>`}
 function legajoHTML(){const e=emp(LEG);if(!e){LEG=null;return rrhhEmpleados()}const ev=legajoEventos(e);const dato=(l,v)=>`<div><div class="xs mut">${l}</div><div class="sm b">${v||'—'}</div></div>`;
   const cnt=t=>ev.filter(x=>x.tipo===t).length;const m=mesDe(hoy());const V=valesEmp(e.id,m);
   return`<div class="row" style="margin-bottom:12px"><button class="btn o sm" onclick="LEG=null;render()">← Empleados</button><span class="sp"></span><button class="btn o" onclick="novNueva('${e.id}')">+ Novedad / sanción</button><button class="btn y" onclick="empAbrir('${e.id}')">Editar datos</button></div>
   <div class="card"><div class="row" style="align-items:center;gap:18px">${avatar(e,true)}<div class="sp"><h2 class="sec" style="margin:0">${esc(e.nombre)}</h2><div class="sm mut">${esc(e.puesto||'')} · ${esc(suc(e.suc).nombre)} · ${esc(SITU[e.situacion]||'')}${e.sueldoOtro?' · sueldo: '+esc(e.sueldoOtro):''}${e.ingreso?' · ingresó '+fFecha(e.ingreso)+' ('+antig(e.ingreso)+')':''}</div>
    <div class="tags" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${e.activo===false?`<span class="pill p-bad">Dado de baja ${e.baja?fFecha(e.baja):''}${e.bajaMotivo?' · '+esc(e.bajaMotivo):''}</span>`:'<span class="pill p-ok">Activo</span>'}<span class="pill p-n">${cnt('Llamado de atención')} llamados de atención</span><span class="pill p-n">${cnt('Apercibimiento')} apercibimientos</span><span class="pill p-n">${cnt('Suspensión')} suspensiones</span><span class="pill p-n">${cnt('Ausente')} ausencias · ${cnt('Llegó tarde')} tardanzas</span></div></div>
    <div><label class="btn o sm">📷 ${e.foto?'Cambiar foto':'Agregar foto'}<input type="file" accept="image/*" style="display:none" onchange="empFoto('${e.id}',this)"></label></div></div></div>
+  <div class="card"><div class="grid g2" style="gap:18px;align-items:start"><div><h3>Este mes · anticipos y descuentos</h3>${empResumenHTML(e,m)}</div><div><h3>Adelantos en cuotas</h3>${empAdcHTML(e)}</div></div></div>
   <div class="grid g2">
    <div class="card"><h3>Datos personales</h3><div class="grid g2" style="gap:12px">${dato('DNI',esc(e.dni))}${dato('CUIL',esc(e.cuil))}${dato('Fecha de nacimiento',e.nacimiento?fFecha(e.nacimiento)+' · '+antig(e.nacimiento).split(' ')[0]+' años':'')}${dato('Teléfono',esc(e.tel))}${dato('Email',esc(e.email))}${dato('Dirección',esc(e.dir))}${dato('Contacto de emergencia',esc([e.emergNom,e.emergTel].filter(Boolean).join(' · ')))}${dato('Obra social',esc(e.obraSocial))}</div></div>
    <div class="card"><h3>Trabajo</h3><div class="grid g2" style="gap:12px">${dato('Sueldo base',n(e.base)?money(e.base)+(n(e.comision)?' + '+String(e.comision).replace('.',',')+'% comisión':''):'')}${dato('Horas por día',n(e.horasDia)?e.horasDia+' h':'')}${dato('Cobra por',e.pago==='transferencia'?'Transferencia':'Efectivo')}${dato('CBU / alias',esc(e.cbu))}${dato('Fecha de alta (registrado)',e.alta?fFecha(e.alta):'')}${dato('Libreta sanitaria vence',e.libreta?fFecha(e.libreta)+(e.libreta<hoy()?' · VENCIDA':''):'')}${dato('Talle de uniforme',esc(e.talle))}${dato('Este mes: anticipos y vales',V.total?money(V.total):'')}</div>${e.notas?`<div class="al i" style="margin-top:12px">${esc(e.notas)}</div>`:''}</div>
@@ -1426,8 +1430,9 @@ async function empGuardar(){const e=EMPF;if(!String(e.nombre).trim())return toas
   if(i>=0)CFG.empleados[i]=e;else CFG.empleados.push(e);
   await safe(()=>DB.set('cfg',CFG),'Empleado guardado');if(ctPos)await ctContratado(ctPos,e.id);closeModal();EMPF=null;render()}
 async function empBaja(on){EMPF.activo=on;if(!on)EMPF.baja=hoy();await empGuardar()}
-function antResumenHTML(a){const e=emp(a.empId);if(!e)return'';const m=mesDe((a.ts||'').slice(0,10)||hoy());const V=valesEmp(e.id,m),d=antDisponible(e,m,a.id),queda=d.disp-n(a.monto);
-  const otros=D.ant.filter(x=>x.empId===e.id&&x.id!==a.id&&(x.estado==='solicitado'||x.estado==='aprobado')&&mesDe((x.ts||'').slice(0,10)||hoy())===m);
+function antResumenHTML(a){const e=emp(a.empId);if(!e)return'';return empResumenHTML(e,mesDe((a.ts||'').slice(0,10)||hoy()),a)}
+function empResumenHTML(e,m,a){a=a||null;const V=valesEmp(e.id,m),d=antDisponible(e,m,a?a.id:null),queda=d.disp-(a?n(a.monto):0);
+  const otros=D.ant.filter(x=>x.empId===e.id&&(!a||x.id!==a.id)&&(x.estado==='solicitado'||x.estado==='aprobado')&&mesDe((x.ts||'').slice(0,10)||hoy())===m);
   const adc=(D.adc||[]).filter(x=>x.empId===e.id&&x.estado!=='anulado').map(x=>({x,desc:adcDescontado(x,m)})).filter(o=>n(o.x.monto)-o.desc>0.5||adcCuota(o.x,m));
   const fila=(t,v,c)=>`<div class="row" style="padding:2px 0"><span class="sm sp">${t}</span><b class="num ${c||''}">${v}</b></div>`;
   return`<div style="width:100%;margin-top:8px;padding:10px 12px;background:var(--bg2,#f7f5f0);border-radius:10px">
@@ -1437,9 +1442,7 @@ function antResumenHTML(a){const e=emp(a.empId);if(!e)return'';const m=mesDe((a.
    ${V.det.length?`<div style="margin:2px 0 4px 12px">${V.det.map(t=>`<div class="xs mut">· ${esc(t)}</div>`).join('')}</div>`:''}
    ${otros.length?fila('Otros anticipos pedidos o aprobados sin entregar',money(otros.reduce((t,x)=>t+n(x.monto),0)))+`<div style="margin:2px 0 4px 12px">${otros.map(x=>`<div class="xs mut">· ${fFecha((x.ts||'').slice(0,10))} ${money(x.monto)} (${x.estado==='aprobado'?'aprobado, falta entregar':'pedido'})</div>`).join('')}</div>`:''}
    ${adc.length?`<div class="sm" style="margin-top:4px">Adelantos en cuotas</div><div style="margin:2px 0 4px 12px">${adc.map(o=>{const q=adcCuota(o.x,m);return`<div class="xs">· Se le prestó ${money(o.x.monto)} en ${o.x.cuotas} cuota${n(o.x.cuotas)>1?'s':''} desde ${mesNom(o.x.desde)}${q?` · este mes ${q.final?'lo que falta':'cuota '+q.k+' de '+q.N}: ${money(q.monto)}`:''} · <b>falta devolver ${money(Math.max(0,n(o.x.monto)-o.desc))}</b></div>`}).join('')}</div>`:''}
-   ${fila('Le queda disponible antes de este pedido',money(d.disp))}
-   ${fila('Si se aprueba, le queda',money(queda),queda<0?'dn':'')}
-   ${queda<0?`<div class="al w" style="margin-top:6px"><span>Pide ${money(-queda)} más de lo que le queda de sueldo este mes.</span></div>`:''}
+   ${a?fila('Le queda disponible antes de este pedido',money(d.disp))+fila('Si se aprueba, le queda',money(queda),queda<0?'dn':'')+(queda<0?`<div class="al w" style="margin-top:6px"><span>Pide ${money(-queda)} más de lo que le queda de sueldo este mes.</span></div>`:''):fila('Le queda disponible para anticipos',money(d.disp))}
   </div>`}
 function rrhhAnticipos(){const sol=D.ant.filter(a=>a.estado==='solicitado');const m=mesDe(hoy());const ult=D.ant.filter(a=>a.estado!=='solicitado').sort((a,b)=>(a.ts||'')<(b.ts||'')?1:-1).slice(0,40);
   const st={aprobado:'<span class="pill p-i">Aprobado · falta entregar</span>',rechazado:'<span class="pill p-bad">Rechazado</span>',entregado:'<span class="pill p-ok">Entregado</span>'};
@@ -7060,5 +7063,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-09e -->
+<!-- version 2026-12-09g -->
 </html>
