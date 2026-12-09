@@ -3553,7 +3553,7 @@ function gMes(){const h=hoy(),m=SEL.mes||mesDe(h),esAct=m===mesDe(h),dia=esAct?N
   const ppPend=D.prv.filter(p=>provVencido(p.id).length).length,ppVencT=gSum(D.prv.map(p=>provVencido(p.id).reduce((t,d)=>t+d.imp,0))),facF=D.ppg.filter(x=>pideFact(x)).length+(D.mov[m]||[]).filter(x=>x.tipo==='gasto'&&!x.factura&&!movFranq(x)).length,liq=D.liq[m];
   const sec=(t,ic,body)=>`<div class="card"><h3>${ico(ic,16)} ${t}</h3><div class="grid g4">${body}</div></div>`;
   return`<div class="row" style="margin-bottom:10px"><p class="sm mut sp" style="margin:0">${esAct?`Del 1 al ${dia} de ${mesNombre(m)}, comparado con los mismos días del mes anterior.`:`Mes completo de ${mesNombre(m)} comparado con el anterior.`}</p>${mesSelect("SEL.mes=this.value;setMes(this.value)")}</div>
-  ${sec('Ventas y rentabilidad','ventas',gKpi('Venta',money(v),gDelta(v,vp))+gKpi('Comensales',c.com.toLocaleString('es-AR'),gDelta(c.com,cp.com))+gKpi('Ticket promedio',money(c.ticket),gDelta(c.ticket,cp.ticket))+(esAct?gKpi('Proyección del mes',money(proy),'al ritmo actual'):'')
+  ${sec('Ventas y rentabilidad','ventas',gKpi('Venta',money(v),gDelta(v,vp))+gKpi('Comensales',c.com.toLocaleString('es-AR'),gDelta(c.com,cp.com))+gKpi('Ticket promedio',money(c.ticket),gDelta(c.ticket,cp.ticket))
     +(esGer()?'':gKpi('Resultado (confirmado)',money(R.resultado),R.venta?'margen '+pct(R.resultado/R.venta*100):'',R.resultado<0?'rojo':''))+gKpi('Costo laboral / venta',R.venta?pct(clTot/R.venta*100):'—',esGer()?'':money(clTot),R.venta&&clTot/R.venta>.35?'rojo':R.venta&&clTot/R.venta>.25?'amarillo':'verde')+gKpi('Comisiones e impuestos',R.venta?pct(R.desc/R.venta*100):'—',money(R.desc))+gKpi('Diferencias de caja',money(dif),`${conf.length} cierres confirmados · ${sinConf} sin confirmar`,Math.abs(dif)>=20000?'rojo':Math.abs(dif)>=5000?'amarillo':'verde'))}
   <div class="card"><h3>${ico('sucursales',16)} Venta por sucursal</h3><div class="tw"><table class="t"><thead><tr><th>Sucursal</th><th class="r">Venta</th><th class="r">vs mes anterior</th><th class="r">Costo laboral</th>${esGer()?'':'<th class="r">Resultado</th>'}</tr></thead><tbody>${CFG.sucursales.map(s=>{const a=gVenta(m,dia,s.id),b=gVenta(pm,dia,s.id),ps=R.porSuc[s.id]||{},cl=CL.porSuc[s.id]||0;if(!a&&!b&&!cl)return'';return`<tr><td><b>${esc(s.nombre)}</b></td><td class="r">${money(a)}</td><td class="r">${gDelta(a,b)}</td><td class="r">${ps.venta?pct(cl/ps.venta*100):'—'}</td>${esGer()?'':`<td class="r" style="${n(ps.resultado)<0?'color:#b42318':''}">${money(ps.resultado||0)}</td>`}</tr>`}).join('')||'<tr><td colspan="5" class="sm mut">Todavía no hay ventas en el mes.</td></tr>'}</tbody></table></div></div>
   ${sec('Personas','personal',gKpi('Ausencias sin aviso',aus,`${gPctTxt(aus,turnosPers)} de los turnos`,aus>5?'rojo':aus?'amarillo':'verde')+gKpi('Llegadas tarde',tar,`${minT} minutos en total`,tar>10?'rojo':tar?'amarillo':'verde')+gKpi('Sin uniforme',unif,'',unif?'amarillo':'verde')+gKpi('Leyeron el stock',gPctTxt(lecOk,lecTot),`${lecTot-lecOk} veces sin leer`,lecTot&&lecOk/lecTot<.8?'rojo':lecTot&&lecOk/lecTot<.95?'amarillo':'verde')
@@ -5753,7 +5753,7 @@ function ownTabs(){return esDueMenu()?ownModTabs():ownTabsViejo()}
 /* ===================== PANEL DEL DUEÑO: 5 módulos (Inicio, Números, Plata, Áreas, Mensajes) ===================== */
 const OWN_MOD=[
   {id:'inicio',n:'Inicio',ic:'inicio',subs:[['resumen','Inicio']]},
-  {id:'numeros',n:'Números',ic:'grafico',subs:[['reporte','Resultado'],['ventas','Ventas'],['gastos','Gastos'],['sucursales','Sucursales'],['comp','Comparativo']]},
+  {id:'numeros',n:'Números',ic:'grafico',subs:[['reporte','Resultado'],['ventas','Ventas'],['gastos','Gastos'],['sucursales','Sucursales'],['comp','Comparativo'],['proy','Proyección']]},
   {id:'plata',n:'Plata',ic:'plata',subs:[['cajames','Cajas del mes'],['ahorro','Caja de ahorro'],['prestamos','Préstamos a otros negocios'],['vdir','Venta por afuera'],['cheques','Cheques'],['cuadre','Cuadre de cuentas'],['control','Cierres de turno']]},
   {id:'areas',n:'Áreas',ic:'tablero',subs:[['areas','Tablero'],['gerencia','Gerencia'],['personal','Personal'],['contrat','Contrataciones'],['compras','Abastecimiento y stock'],['calidad','Calidad'],['mant','Mantenimiento'],['marketing','Marketing'],['carta','Carta']]},
   {id:'mensajes',n:'Mensajes',ic:'mensajes',subs:[['mensajes','Mensajes']]},
@@ -5801,7 +5801,7 @@ async function dueAvisar(i){const x=dueFalta(SEL.mes)[i];if(!x)return;const txt=
   await safe(()=>enviarMsg(x.para,txt,{manual:true}),'Mensaje enviado a '+x.r);render()}
 
 /* ---------- INICIO ---------- */
-function ownInicio(){const m=SEL.mes,R=metricas(m),Rp=metricas(mesPrev(m)),esAct=m===mesDe(hoy()),P=esAct?proyMes(m):null;
+function ownInicio(){const m=SEL.mes,R=metricas(m),Rp=metricas(mesPrev(m)),esAct=m===mesDe(hoy());
   const PN=duePlataNegocio(),PT=duePatrimonio(),DEC=dueDecidir(),FAL=dueFalta(m);
   const yaMostrado=/pidió cerrar|cheque|sin cierre|sin confirmar por Administración|sin conciliar|Gastos fijos sin pagar|sin factura|anticipo\(s\) esperando|mensaje\(s\) sin leer/;
   const MIR=alertasDueno(m,R).filter(a=>!yaMostrado.test(a.h));
@@ -5809,7 +5809,7 @@ function ownInicio(){const m=SEL.mes,R=metricas(m),Rp=metricas(mesPrev(m)),esAct
   const hora=new Date().getHours(),sal=hora<12?'Buen día':hora<20?'Buenas tardes':'Buenas noches';
   return`<div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:10px"><div class="sp"><div class="xs mut">${dNom(hoy())} ${fFecha(hoy())} · ${ahoraHM()}</div><h2 class="sec" style="margin:2px 0 0">${sal}</h2></div>${mesSelect('setMes(this.value)')}</div>
   <div class="grid g4" style="margin-bottom:14px">
-   <div class="kpi hl" style="cursor:pointer" onclick="go('ventas')"><div class="l">${ico('ventas')}Venta confirmada · ${mesNombre(m)}</div><div class="v">${money(R.venta)}</div><div class="d">${varPct(R.venta,Rp.venta)}</div>${R.ventaDir?`<div class="d mut">Locales ${money(R.ventaSuc)} + ventas por afuera ${money(R.ventaDir)}</div>`:''}${R.ventaPend?`<div class="d mut">+ ${money(R.ventaPend)} sin confirmar</div>`:''}${P?`<div class="d" style="margin-top:6px"><b>Proyección del mes ${money(P.proy)}</b>${R.ventaDir?' <span class="mut">(locales)</span>':''}</div>${proyDet(P)}`:''}</div>
+   <div class="kpi hl" style="cursor:pointer" onclick="go('ventas')"><div class="l">${ico('ventas')}Venta confirmada · ${mesNombre(m)}</div><div class="v">${money(R.venta)}</div><div class="d">${varPct(R.venta,Rp.venta)}</div>${R.ventaDir?`<div class="d mut">Locales ${money(R.ventaSuc)} + ventas por afuera ${money(R.ventaDir)}</div>`:''}${R.ventaPend?`<div class="d mut">+ ${money(R.ventaPend)} sin confirmar</div>`:''}</div>
    <div class="kpi" style="cursor:pointer" onclick="go('reporte')"><div class="l">${ico('grafico')}Resultado</div><div class="v ${R.resultado<0?'dn':''}">${money(R.resultado)}</div><div class="d ${R.resultado<0?'dn':'up'}">${R.venta?'Margen '+pct(R.resultado/R.venta*100):''}</div></div>
    <div class="kpi" style="cursor:pointer" onclick="go('cajames')"><div class="l">${ico('bancos')}Plata del negocio</div><div class="v">${money(PN.tot)}</div><div class="d mut">${PN.ms.length?'Cajas de '+PN.ms.map(x=>mesNombre(x)).join(' y '):'No hay meses abiertos'} (según el sistema)</div></div>
    <div class="kpi" style="cursor:pointer" onclick="go('ahorro')"><div class="l">${ico('plata')}Lo de ustedes</div><div class="v">${money(PT.tot)}</div><div class="d mut">Caja de ahorro ${money(PT.disp)}${PT.pres?' · prestado '+money(PT.pres):''}${PT.act?' · activos '+money(PT.act):''}</div></div>
@@ -5885,7 +5885,7 @@ function ownCuadre(){const m=SEL.mes;
   </div></div>`}
 
 /* ---------- NÚMEROS: agregado al Resultado (estado de resultado, cómo viene el mes, por sucursal) ---------- */
-function resExtraHTML(m){if(!S||S.role!=='dueno')return'';const R=metricas(m),Rp=metricas(mesPrev(m)),esAct=m===mesDe(hoy()),P=esAct?proyMes(m):null,CL=costoLaboralMes(m),clTot=gSum(Object.values(CL.porSuc))+CL.general;
+function resExtraHTML(m){if(!S||S.role!=='dueno')return'';const R=metricas(m),Rp=metricas(mesPrev(m)),esAct=m===mesDe(hoy()),CL=costoLaboralMes(m),clTot=gSum(Object.values(CL.porSuc))+CL.general;
   const cats=Object.entries(R.porCat).filter(([k,v])=>Math.abs(v)>=1).sort((a,b)=>b[1]-a[1]);const pv=v=>R.venta?pct(v/R.venta*100):'—';
   const conf=(D.cie[m]||[]).filter(x=>x.estado==='confirmado');let dif=0;conf.forEach(x=>{const r=calc(x);if(r.dif!=null)dif+=r.dif});
   return`<div class="grid g2" style="align-items:start">
@@ -5896,7 +5896,7 @@ function resExtraHTML(m){if(!S||S.role!=='dueno')return'';const R=metricas(m),Rp
     ${cats.map(([k,v])=>v<0?`<tr style="cursor:pointer" data-k="${esc(k)}" onclick="catDet(this.dataset.k)"><td>+ ${esc(k)} <span class="xs mut">(consumos internos y retiros de socios pasados a costo)</span></td><td class="r num">${money(-v)}</td><td class="r">${pv(-v)}</td></tr>`:`<tr style="cursor:pointer" data-k="${esc(k)}" onclick="catDet(this.dataset.k)"><td>− ${esc(k)}</td><td class="r num">${money(v)}</td><td class="r">${pv(v)}</td></tr>`).join('')}
     <tr class="tot"><td>Resultado</td><td class="r">${money(R.resultado)}</td><td class="r">${pv(R.resultado)}</td></tr></tbody></table></div></div>
    <div class="card"><h3>Cómo viene el mes</h3>
-    ${P?`<div class="it"><div class="m"><b>Proyección de venta</b>${proyDet(P).replace(/class="d mut"/g,'class="sm mut"').replace(/class="d"/g,'class="sm"')}</div><b class="num">${money(P.proy)}</b></div>`:''}
+
     <div class="it"><div class="m"><b>Comensales · ticket promedio</b><span class="sm mut">${varPct(R.ticket,Rp.ticket)} el ticket</span></div><b class="num">${R.comensales.toLocaleString('es-AR')} · ${money(R.ticket)}</b></div>
     <div class="it"><div class="m"><b>Costo laboral</b><span class="sm mut">${R.venta?pct(clTot/R.venta*100)+' de la venta':''}</span></div><b class="num">${money(clTot)}</b></div>
     <div class="it"><div class="m"><b>Comisiones e impuestos</b><span class="sm mut">${R.venta?pct(R.desc/R.venta*100)+' de la venta':''}</span></div><b class="num">${money(R.desc)}</b></div>
@@ -5935,7 +5935,7 @@ function ownTabsViejo(){
   return[{id:'gerencia',n:'Gerencia',bd:S&&S.role==='gerente'?(CFG.sucursales.filter(s=>s.id!=='std').map(gHoySuc).filter(x=>x.sem==='rojo').length||''):''},{id:'resumen',n:'Resumen'},{id:'reporte',n:'Reporte mensual'},...(S&&S.role==='dueno'?[{id:'comp',n:'Comparativo'}]:[]),{id:'ventas',n:'Ventas'},{id:'gastos',n:'Gastos'},{id:'sucursales',n:'Sucursales'},{id:'plata',n:'Plata'},{id:'ahorro',n:'Cajas de ahorro'},{id:'control',n:'Control'},{id:'personal',n:'Personal',bd:ant||''},{id:'rrhh',n:'RRHH'},...(S&&S.role==='dueno'?[{id:'contrat',n:'Contrataciones',bd:ctPendDue()||''}]:[]),{id:'compras',n:'Abastecimiento'},{id:'stockctl',n:'Control de stock',bd:skcPend().length||''},{id:'calidad',n:'Calidad'},{id:'mant',n:'Mantenimiento',bd:D.mtt.filter(mtVencida).length||''},{id:'marketing',n:'Marketing',bd:(D.mkc.filter(mkAtrasada).length+(S&&S.role==='dueno'?mkAutPend().length:0))||''},{id:'carta',n:'Carta'},{id:'vdir',n:VD_NUEVO?'Ventas a clientes':'Venta por afuera',bd:(vdPendSalida().length+vdMisVencidos().length)||''},...(S&&S.role==='dueno'?[{id:'cheques',n:'Cheques',bd:chqAlerta().length||''}]:[]),{id:'mensajes',n:'Mensajes',bd:noLeidos()||''},{id:'config',n:'Configuración'}].filter(t=>!esGer()||!GER_OCULTO.includes(t.id));
 }
 function ownBody(){if(esDueMenu()){if(tab==='plata')tab='cajames';if(tab==='resumen'||ownSubDe(tab)===tab||OWN_ALIAS[tab])return ownSubBar()+ownDoble()+ownBodyViejo()}return ownBodyViejo()}
-function ownBodyViejo(){if(esGer()&&GER_OCULTO.includes(tab))tab='gerencia';if(esGer()&&tab==='reporte')return ownReporteGer();if(esGer()&&tab==='sucursales')return ownSucursalesGer();switch(tab){case'reporte':return ownReporte();case'cajames':return S.role==='dueno'?ownCajasMes():ownResumen();case'prestamos':return S.role==='dueno'?ownPrestamos():ownResumen();case'cuadre':return S.role==='dueno'?ownCuadre():ownResumen();case'contrat':return S.role==='dueno'?ctHTML():ownResumen();case'vdir':return vdHTML();case'areas':return S.role==='dueno'?ownAreas():ownResumen();case'resumen':return S.role==='dueno'?ownInicio():ownResumen();case'comp':if(S.role!=='dueno')return ownResumen();setTimeout(()=>cmpGuardarMesCerrado(),50);return cmpHTML();case'vdia':return vdiaHTML();case'ventas':return ownVentas();case'gastos':return ownGastos();case'sucursales':return ownSucursales();case'plata':return ownPlata();case'ahorro':return ownAhorro();case'control':return ownControl();case'personal':return ownPersonal();case'rrhh':return`<div class="seg" style="margin-bottom:14px">${rrhhTabs().filter(t=>t.id!=='mensajes'&&!(t.id==='contrat'&&esGer())).map(t=>`<button class="${RTAB===t.id?'on':''}" onclick="RTAB='${t.id}';render()">${t.n}${t.bd?` <span class="bd">${t.bd}</span>`:''}</button>`).join('')}</div>${rrhhBody(RTAB)}`;case'compras':return comprasBodyOwn();case'stockctl':return gerStockHTML();case'calidad':return calidadOwn();case'gerencia':return gerencia();case'mant':return mantOwn();case'marketing':return mktOwn();case'carta':return cartaHTML();case'cheques':return S.role==='dueno'?chqHTML():ownResumen();case'mensajes':return mensajesHTML();case'ia':return S.role==='dueno'?iaPanelHTML():'';case'clima':return S.role==='dueno'?climaCfgHTML():'';case'config':return ownConfig();default:return ownResumen()}}
+function ownBodyViejo(){if(esGer()&&GER_OCULTO.includes(tab))tab='gerencia';if(esGer()&&tab==='reporte')return ownReporteGer();if(esGer()&&tab==='sucursales')return ownSucursalesGer();switch(tab){case'reporte':return ownReporte();case'cajames':return S.role==='dueno'?ownCajasMes():ownResumen();case'prestamos':return S.role==='dueno'?ownPrestamos():ownResumen();case'cuadre':return S.role==='dueno'?ownCuadre():ownResumen();case'contrat':return S.role==='dueno'?ctHTML():ownResumen();case'vdir':return vdHTML();case'areas':return S.role==='dueno'?ownAreas():ownResumen();case'resumen':return S.role==='dueno'?ownInicio():ownResumen();case'comp':if(S.role!=='dueno')return ownResumen();setTimeout(()=>cmpGuardarMesCerrado(),50);return cmpHTML();case'vdia':return vdiaHTML();case'proy':return S.role==='dueno'?proyHTML():ownResumen();case'ventas':return ownVentas();case'gastos':return ownGastos();case'sucursales':return ownSucursales();case'plata':return ownPlata();case'ahorro':return ownAhorro();case'control':return ownControl();case'personal':return ownPersonal();case'rrhh':return`<div class="seg" style="margin-bottom:14px">${rrhhTabs().filter(t=>t.id!=='mensajes'&&!(t.id==='contrat'&&esGer())).map(t=>`<button class="${RTAB===t.id?'on':''}" onclick="RTAB='${t.id}';render()">${t.n}${t.bd?` <span class="bd">${t.bd}</span>`:''}</button>`).join('')}</div>${rrhhBody(RTAB)}`;case'compras':return comprasBodyOwn();case'stockctl':return gerStockHTML();case'calidad':return calidadOwn();case'gerencia':return gerencia();case'mant':return mantOwn();case'marketing':return mktOwn();case'carta':return cartaHTML();case'cheques':return S.role==='dueno'?chqHTML():ownResumen();case'mensajes':return mensajesHTML();case'ia':return S.role==='dueno'?iaPanelHTML():'';case'clima':return S.role==='dueno'?climaCfgHTML():'';case'config':return ownConfig();default:return ownResumen()}}
 /* ===================================================================== CHEQUES Y PAGOS (dueños; los de Havanna también Administración) */
 const CHQ_DEF={cuentas:['SOLMAJU (Havanna) · Banco Nación'],negocios:['Havanna','Padel One','Club Outdoor','Personal'],aviso:3};
 let CHQC=null,CHQV='cal',CHQM=null,CHQF={neg:'',cta:'',est:'pend'},CHQN=null;
@@ -6196,21 +6196,83 @@ function catDet(cat){const m=SEL.mes,R=metricas(m),tot=n(R.porCat[cat]),F=catFil
   ${Math.abs(dif)>=1?`<tr><td colspan="4" class="sm mut">Ajustes sin detalle</td><td class="r num">${money(dif)}</td></tr>`:''}
   <tr class="tot"><td colspan="4">Total</td><td class="r">${money(tot)}</td></tr></tbody></table></div>`:'<div class="empty">No hay movimientos.</div>'}`)}
 function bars(obj,fmt,max,clk){const ks=Object.entries(obj).filter(([k,v])=>v).sort((a,b)=>b[1]-a[1]);const mx=max||Math.max(1,...ks.map(x=>Math.abs(x[1])));return ks.length?ks.map(([k,v])=>`<div class="bar"${clk?` style="cursor:pointer" data-k="${esc(k)}" onclick="${clk}(this.dataset.k)" title="Ver el detalle"`:''}><span class="lb" title="${esc(k)}">${esc(k)}</span><span class="tr"><span class="fl" style="width:${Math.max(1,Math.abs(v)/mx*100)}%;${v<0?'background:var(--red)':''}"></span></span><span class="vl">${(fmt||money)(v)}</span></div>`).join(''):'<div class="empty">Sin datos.</div>'}
-/* proyección del mes (resumen del dueño): solo cierres confirmados hasta ayer, llevados al mes completo según cómo vino el mismo mes del año pasado */
-function proyMes(m){const h=hoy(),ay=+h.slice(8)-1,dm=diasDelMes(m);if(ay<1)return{proy:0,k:0,modo:'nada'};
-  let k=0;while(k<ay&&!cmpFaltanDia(m,k+1,true).length)k++;if(k<1)return{proy:0,k:0,ay,modo:'sinconf'};
-  const lim=m+'-'+pad(k);const cs=(D.cie[m]||[]).filter(c=>c.estado==='confirmado'&&c.fecha<=lim);const v=cs.reduce((t,c)=>t+calc(c).total,0);
-  const pend=(D.cie[m]||[]).filter(c=>c.estado!=='confirmado'&&c.fecha<h).length;
-  const oa=mesSuma(m,-12),B=cmpDatos(oa);let proy=v/k*dm,modo='ritmo',part=null;
-  if(B){const tot=cmpTot(B),hasta=cmpTot(B,Math.min(k,diasDelMes(oa)));if(tot&&hasta&&hasta<tot){part=hasta/tot;proy=v/part;modo='anio'}}
-  const vs=o=>{const X=cmpDatos(o),t=X?cmpTot(X):0;if(!t||!proy)return null;return{o,nom:(proy/t-1)*100,real:cmpVar(proy,t,preIdx(m).v,preIdx(o).v)}};
-  return{proy,v,k,ay,modo,part,pend,oa,mp:vs(mesPrev(m)),ma:vs(oa)}}
-function proyDet(P){if(!P||P.modo==='nada')return'<div class="d mut">Se calcula desde el día 2</div>';if(P.modo==='sinconf')return'<div class="d mut">Falta que Administración confirme los cierres del día 1</div>';
-  return (P.k<P.ay?`<div class="d mut">Con cierres confirmados hasta el día ${P.k}</div>`:'')+(P.mp?`<div class="d">vs ${mesNombre(P.mp.o)}: ${cmpPct(P.mp.nom)}</div>`:'')}
+/* (antigua proyección: ya no se muestra en ningún lado; queda solo Números → Proyección) */
+/* =====================================================================
+   PROYECCIÓN DEL MES (solo en Números → Proyección)
+   Ventas: lo ya enviado por las cajas + lo que falta, turno por turno. Cada turno que falta
+   (también el de la tarde de hoy si la mañana ya mandó) se estima con lo que vendió esa
+   sucursal en ese turno el mismo día de la semana en las últimas 4 semanas (sin feriados).
+   Opcional: se ajusta con cómo vino el mes pasado por decenas (1 al 10, 11 al 20, 21 a fin).
+   Gastos: no se proyectan. Cada gasto fijo y los otros gastos son iguales a lo pagado el mes
+   pasado (o lo ya pagado, si es más); solo las comisiones de cobro dependen de la venta.
+   ===================================================================== */
+let PROY={patron:true};
+function proyFer(){const s=new Set();Object.values(CLI.fer||{}).forEach(L=>(L||[]).forEach(f=>s.add(f.fecha)));return s}
+function proyCalc(m){const h=hoy();if(m!==mesDe(h))return null;const ayer=sumDias(h,-1),dm=diasMes(m),fin=m+'-'+pad(dm),fer=proyFer();
+  const all=Object.values(D.cie).flat().filter(c=>c&&VTA_ENV.includes(c.estado));const by={},dia={};
+  all.forEach(c=>{const k=c.fecha+'|'+c.suc+'|'+c.turno,t=calc(c).total;(by[k]=by[k]||[]).push(t);dia[c.fecha]=(dia[c.fecha]||0)+t});
+  const val=k=>(by[k]||[]).reduce((a,b)=>a+b,0),tiene=k=>!!by[k];
+  /* sucursales y turnos que vienen trabajando (últimos 35 días) */
+  const sucs=new Map();all.filter(c=>c.fecha>=sumDias(h,-35)&&c.fecha<=h).forEach(c=>{if(!sucs.has(c.suc))sucs.set(c.suc,new Set());sucs.get(c.suc).add(c.turno)});
+  /* comportamiento del mes pasado por decenas: venta promedio por día de cada decena contra el promedio del mes */
+  const pm=mesPrev(m),dpm=diasMes(pm),dec=f=>{const d=+f.slice(8);return d<=10?0:d<=20?1:2};const dv=[0,0,0],dn=[0,0,0];let dd=0;
+  for(let d=1;d<=dpm;d++){const f=pm+'-'+pad(d);if(dia[f])dd++;dv[dec(f)]+=dia[f]||0;dn[dec(f)]++}
+  const pmTot=dv[0]+dv[1]+dv[2],hayPat=dd>=dpm-3&&pmTot>0,prom=pmTot/dpm,fac=hayPat?dv.map((v,i)=>dn[i]&&prom?v/dn[i]/prom:1):[1,1,1];
+  /* días de base: los 4 últimos del mismo día de la semana, completos (antes de ayer) y que no sean feriado */
+  const bases=f=>{const o=[];let x=sumDias(f,-7);while(x>=h)x=sumDias(x,-7);for(let i=0;i<12&&o.length<4;i++,x=sumDias(x,-7)){if(x>=ayer||fer.has(x))continue;o.push(x)}return o};
+  const est=(f,sid,t,conPat)=>{const B=bases(f);if(!B.length)return 0;let a=0;B.forEach(b=>{const v=val(b+'|'+sid+'|'+t);a+=conPat?v/fac[dec(b)]:v});return a/B.length*(conPat?fac[dec(f)]:1)};
+  const R={vendido:0,falta:0,faltaR:0,suc:{},dias:{},pend:[],nCie:0,fac,dv,dn,hayPat,pm,feriados:[...fer].filter(f=>f>h&&f<=fin).sort()};
+  const S_=sid=>R.suc[sid]||(R.suc[sid]={vendido:0,falta:0,faltaR:0});
+  for(let f=m+'-01';f<=fin;f=sumDias(f,1))sucs.forEach((ts,sid)=>ts.forEach(t=>{const k=f+'|'+sid+'|'+t;
+    if(tiene(k)){if(f<=h){const v=val(k);R.vendido+=v;S_(sid).vendido+=v;R.nCie+=by[k].length}return}
+    if(f<ayer)return;/* días ya pasados sin cierre: no abrió */
+    const eP=est(f,sid,t,true),eR=est(f,sid,t,false);R.falta+=eP;R.faltaR+=eR;S_(sid).falta+=eP;S_(sid).faltaR+=eR;
+    const x=R.dias[f]||(R.dias[f]={p:0,r:0});x.p+=eP;x.r+=eR;if(f<=h)R.pend.push({f,sid,t,v:eP})}));
+  R.proy=R.vendido+R.falta;R.proyR=R.vendido+R.faltaR;return R}
+function proyGastos(m,VP){const R=metricas(m),Rp=metricas(mesPrev(m));const pm=mesPrev(m),fe=fijosEstado(m),fp=fijosEstado(pm);
+  /* gastos fijos: se toma lo que se pagó el mes pasado en cada uno (si este mes ya se pagó más, lo pagado) */
+  const F=fe.map(e=>{const p=fp.find(x=>x.f.id===e.f.id),ant=p&&!p.na?p.pagado:0,proy=Math.max(ant,e.pagado);return{f:e.f,ant,pagado:e.pagado,proy,falta:Math.max(0,proy-e.pagado)}});
+  const fijPag=F.reduce((t,x)=>t+x.pagado,0),fijFalta=F.reduce((t,x)=>t+x.falta,0),fijPrev=fp.reduce((t,e)=>t+(e.na?0:e.pagado),0);
+  /* otros gastos que no son fijos ni comisiones (gastos de caja, roturas, etc.): igual que el mes pasado */
+  const nfA=Math.max(0,R.gastos-R.desc-fijPag),nfP=Math.max(0,Rp.gastos-Rp.desc-fijPrev),vari=Math.max(0,nfP-nfA);
+  /* comisiones e impuestos de cobro: dependen de la venta */
+  const base=R.venta>=VP*0.2?R:Rp;const rDesc=base.venta?base.desc/base.venta:0;const desc=rDesc*Math.max(0,VP-R.venta);
+  return{R,Rp,ya:R.gastos,fijFalta,desc,vari,nfP,falta:fijFalta+desc+vari,total:R.gastos+fijFalta+desc+vari,pendFijos:F.filter(x=>x.falta>=1).sort((a,b)=>b.falta-a.falta),rDesc,baseAnt:base!==R}}
+function proyHTML(){const h=hoy(),m=mesDe(h);let falta=false;[m,mesPrev(m)].forEach(x=>{if(!D.cie[x])falta=true});ferCargar(+h.slice(0,4));
+  if(falta){if(!VDIAL)setTimeout(()=>vdiaCargar(mesPrev(m)+'-01',h),0);return`<h2 class="sec">Proyección</h2><div class="card"><div class="sm mut">Cargando los cierres…</div></div>`}
+  const P=proyCalc(m);const VP=PROY.patron&&P.hayPat?P.proy:P.proyR,FT=PROY.patron&&P.hayPat?'falta':'faltaR';const G=proyGastos(m,VP);const res=VP+G.R.otrosIng-G.total;
+  const mp=mesNom(mesPrev(m)),bt=(k,t)=>`<button class="${PROY.patron===k?'on':''}" onclick="PROY.patron=${k};render()">${t}</button>`;
+  const decN=['del 1 al 10','del 11 al 20','del 21 a fin de mes'],hoyD=+h.slice(8);
+  return`<h2 class="sec">Proyección de ${esc(mesNombre(m))}</h2>
+  <p class="sm mut" style="margin-top:-6px">Cuánto vas a terminar vendiendo, gastando y ganando si se sigue al ritmo de ahora. Se actualiza con cada cierre que mandan las cajas.</p>
+  <div class="seg" style="flex-wrap:wrap;margin-bottom:10px">${bt(true,'Con cómo vino '+esc(mp)+' (por decenas)')}${bt(false,'Solo con el ritmo de ahora')}</div>
+  ${!P.hayPat&&PROY.patron?`<div class="al w">Todavía no hay ${esc(mp)} completo en el sistema para ver cómo vino por decenas: se usa solo el ritmo de ahora.</div>`:''}
+  <div class="grid g3" style="margin-bottom:14px">
+   <div class="kpi hl"><div class="l">Venta proyectada</div><div class="v">${money(VP)}</div><div class="d">${varPct(VP,G.Rp.venta)}</div><div class="xs mut">vendido ${money(P.vendido)} + falta ${money(P[FT])}</div></div>
+   <div class="kpi"><div class="l">Gastos proyectados</div><div class="v">${money(G.total)}</div><div class="d">${varPct(G.total,G.Rp.gastos)}</div><div class="xs mut">gastado ${money(G.ya)} + falta ${money(G.falta)}</div></div>
+   <div class="kpi ${res<0?'':'hl'}"><div class="l">Ganancia proyectada</div><div class="v ${res<0?'dn':''}">${money(res)}</div><div class="d">${G.Rp.resultado?varPct(res,G.Rp.resultado):''}</div><div class="xs mut">${VP?pct(res/VP*100)+' de lo vendido':''}${G.Rp.resultado?` · ${esc(mp)}: ${money(G.Rp.resultado)}`:''}</div></div></div>
+  <div class="card"><h3>Ventas</h3><p class="sm mut" style="margin-top:-6px">Vendido: ${P.nCie} cierres enviados hasta hoy. Lo que falta se estima turno por turno: cada sucursal y turno que todavía no mandó cierre (incluido el de la tarde de hoy si la mañana ya mandó) con lo que vendió el mismo día de la semana en las últimas 4 semanas, sin contar feriados. Si un local no abre ese día (por ejemplo, un food truck los sábados), suma $0.</p>
+   <div class="tw"><table class="t"><thead><tr><th>Sucursal</th><th class="r">Vendido</th><th class="r">Falta (estimado)</th><th class="r">Proyectado</th><th class="r">${esc(mp)} completo</th></tr></thead><tbody>
+   ${CFG.sucursales.filter(x=>P.suc[x.id]||(G.Rp.porSuc[x.id]||{}).venta).map(x=>{const a=P.suc[x.id]||{vendido:0,falta:0,faltaR:0},pv=a.vendido+a[FT],b=(G.Rp.porSuc[x.id]||{}).venta||0;return`<tr><td><b>${esc(x.nombre)}</b></td><td class="r num">${money(a.vendido)}</td><td class="r num">${money(a[FT])}</td><td class="r num b">${money(pv)}</td><td class="r sm">${b?money(b)+' '+varPct(pv,b).replace(/<span class="mut">.*<\/span>/,''):'—'}</td></tr>`}).join('')}
+   <tr class="tot"><td>Total</td><td class="r">${money(P.vendido)}</td><td class="r">${money(P[FT])}</td><td class="r">${money(VP)}</td><td class="r">${money(G.Rp.venta)}</td></tr></tbody></table></div>
+   ${P.pend.length?`<p class="xs mut">Turnos de hoy y ayer que todavía no mandaron cierre (se cuentan como estimados): ${P.pend.map(x=>esc(fFecha(x.f).slice(0,5)+' '+sucNom(x.sid)+' '+x.t)).join(' · ')}.</p>`:''}
+   ${P.feriados.length?`<div class="al w">Quedan feriados este mes: ${P.feriados.map(f=>esc(fFecha(f).slice(0,5))).join(', ')}. La proyección los estima como un día común de esa semana: puede haber diferencia.</div>`:''}
+   <p class="xs mut">No sabe de fechas especiales que vienen (Navidad, fin de año, eventos): esos días pueden vender bastante más o menos.</p></div>
+  ${P.hayPat?`<div class="card"><h3>Cómo vino ${esc(mp)} por decenas</h3><p class="sm mut" style="margin-top:-6px">Venta promedio por día en cada parte del mes, contra el promedio del mes. Con el primer botón, la proyección supone que este mes se comporta igual (por ejemplo, si a fin de mes se vendió menos, proyecta menos para fin de mes).</p>
+   <div class="tw"><table class="t"><thead><tr><th>Parte del mes</th><th class="r">Venta por día</th><th class="r">Contra el promedio</th></tr></thead><tbody>${[0,1,2].map(i=>`<tr${(i===0&&hoyD<=10)||(i===1&&hoyD>10&&hoyD<=20)||(i===2&&hoyD>20)?' style="background:var(--yel-2,#fff8db)"':''}><td>${decN[i]}</td><td class="r num">${money(P.dn[i]?P.dv[i]/P.dn[i]:0)}</td><td class="r b ${P.fac[i]>=1?'up':'dn'}">${P.fac[i]>=1?'+':'−'}${pct(Math.abs(P.fac[i]-1)*100)}</td></tr>`).join('')}</tbody></table></div>
+   <p class="xs mut">Con cómo vino ${esc(mp)}: ${money(P.proy)} · Solo con el ritmo de ahora: ${money(P.proyR)} (diferencia ${money(P.proy-P.proyR)}).</p></div>`:''}
+  <div class="card"><h3>Gastos</h3><div class="tw"><table class="t"><tbody>
+   <tr><td><b>Ya gastado</b><div class="xs mut">todo lo cargado este mes, con los cierres confirmados</div></td><td class="r num">${money(G.ya)}</td></tr>
+   <tr><td>Falta pagar de gastos fijos<div class="xs mut">cada fijo, lo mismo que se pagó en ${esc(mp)} (no se proyecta)</div></td><td class="r num">${money(G.fijFalta)}</td></tr>
+   <tr><td>Comisiones e impuestos de cobro<div class="xs mut">${pct(G.rDesc*100)} de lo que falta vender${G.baseAnt?' (con el % de '+esc(mp)+')':''}</div></td><td class="r num">${money(G.desc)}</td></tr>
+   <tr><td>Otros gastos (no fijos)<div class="xs mut">gastos de caja y otros que no son fijos: lo mismo que en ${esc(mp)} (${money(G.nfP)})</div></td><td class="r num">${money(G.vari)}</td></tr>
+   <tr class="tot"><td>Gastos proyectados del mes</td><td class="r">${money(G.total)}</td></tr></tbody></table></div>
+   ${G.pendFijos.length?`<h4>Gastos fijos que faltan pagar (lo de ${esc(mp)} menos lo ya pagado)</h4><div class="tw"><table class="t"><thead><tr><th>Gasto fijo</th><th class="r">${esc(mp)}</th><th class="r">Pagado</th><th class="r">Falta</th></tr></thead><tbody>${G.pendFijos.slice(0,12).map(e=>`<tr><td class="sm">${esc(e.f.nombre)}</td><td class="r num sm">${money(e.ant)}</td><td class="r num sm">${money(e.pagado)}</td><td class="r num sm b">${money(e.falta)}</td></tr>`).join('')}${G.pendFijos.length>12?`<tr><td class="xs mut" colspan="4">y ${G.pendFijos.length-12} más</td></tr>`:''}</tbody></table></div>`:''}</div>
+  <div class="card"><h3>Resultado</h3><div class="tw"><table class="t"><tbody><tr><td>Venta proyectada</td><td class="r num">${money(VP)}</td></tr>${G.R.otrosIng?`<tr><td>Otros ingresos</td><td class="r num">${money(G.R.otrosIng)}</td></tr>`:''}<tr><td>Gastos proyectados</td><td class="r num dn">−${money(G.total)}</td></tr><tr class="tot"><td>Ganancia proyectada</td><td class="r ${res<0?'dn':''}">${money(res)}</td></tr></tbody></table></div></div>
+  ${Object.keys(P.dias).length?`<div class="card"><h3>Lo que falta, día por día (estimado)</h3><div class="tw"><table class="t"><thead><tr><th>Día</th><th class="r">Estimado</th></tr></thead><tbody>${Object.keys(P.dias).sort().map(f=>`<tr><td class="sm">${DSEM[(new Date(f+'T12:00:00').getDay()+6)%7]} ${fFecha(f)}${P.feriados.includes(f)?' <span class="pill p-w">feriado</span>':''}${f===h?' <span class="xs mut">(lo que falta de hoy)</span>':''}</td><td class="r num">${money(PROY.patron&&P.hayPat?P.dias[f].p:P.dias[f].r)}</td></tr>`).join('')}</tbody></table></div></div>`:''}`}
 function ownResumen(){
   const m=SEL.mes,R=metricas(m),Rp=metricas(mesPrev(m));
   const esActual=m===mesDe(hoy());const dia=new Date().getDate(),dm=diasMes(m);
-  const P=esActual?proyMes(m):null,proy=P?P.proy:0;
   const alerts=alertasDueno(m,R);
   const vcs=(D.cie[m]||[]).filter(c=>c.estado==='confirmado'),VC=vtaCmp(m+'-01',m+'-'+pad(diasMes(m)),'conf'),VT=VC.A,VP=VC.B,vtx='<span class="mut"> vs mismos turnos de '+esc(mesNom(mesPrev(m)))+'</span>';
   return`${cabMes('Resumen de '+mesNombre(m))}
@@ -6221,7 +6283,7 @@ function ownResumen(){
    <div class="kpi"><div class="l">${ico('gastos')}Gastos totales</div><div class="v">${money(R.gastos)}</div><div class="d">${varPct(R.gastos,Rp.gastos)}</div></div>
    <div class="kpi"><div class="l">${ico('bancos')}Comisiones e impuestos</div><div class="v">${money(R.desc)}</div><div class="d mut">${R.venta?pct(R.desc/R.venta*100)+' de la venta':''}</div></div>
    <div class="kpi"><div class="l">${ico('grafico')}Resultado</div><div class="v ${R.resultado<0?'dn':''}">${money(R.resultado)}</div><div class="d mut">${R.venta?'Margen '+pct(R.resultado/R.venta*100):''}</div></div>
-   ${esActual?`<div class="kpi"><div class="l">${ico('meses')}Proyección del mes</div><div class="v">${money(proy)}</div>${proyDet(P)}</div>`:''}
+
    <div class="kpi"><div class="l">${ico('plata')}Ganancia retirada</div><div class="v">${money(R.ganancia)}</div></div>
   </div>
   ${D.mes.filter(x=>x.estado==='pendiente').map(x=>`<div class="card" style="border:2px solid var(--yel)"><div class="row"><div class="sp"><b>Administración pidió cerrar ${mesNom(x.id)}</b><div class="sm mut">Revisá y aprobá para pasar la ganancia a las cajas de ahorro.</div></div>${S.role==='dueno'?`<button class="btn y" onclick="ownVerCierre('${x.id}')">Revisar y aprobar</button>`:'<span class="pill p-w">Lo aprueban los dueños</span>'}</div></div>`).join('')}
@@ -6871,5 +6933,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-08d -->
+<!-- version 2026-12-08e -->
 </html>
