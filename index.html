@@ -5322,6 +5322,7 @@ let MPX={ini:0,todos:false,nom:{},rep:null,arch:'',cargando:false,err:'',pedido:
 const MP_DESDE='2026-12-01';
 const MP_NOM={payout:'Transferencia',payment:'Pago',refund:'Devolución a un cliente'};
 const MP_TSAL=['gasto','anticipo','ganancia','transfer','arendir'];
+const mpTs=c=>{const t=String(c||'').slice(0,19);return t?new Date(t+'Z').getTime():0};/* Mercado Pago informa la hora de creación del reporte en UTC aunque diga -04:00 */
 const mpDia=(f,d)=>{const x=new Date(f+'T12:00:00');x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
 async function mpF(b){if(/[?&]local=1/.test(location.search))throw new Error('Modo de prueba: sin conexión con Mercado Pago');const r=await fetch(SB_URL+'/functions/v1/mp',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({...b,rol:S.role,pin:String((CFG.pins||{})[S.role]??'')})});let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error||('Mercado Pago no respondió ('+r.status+')'));return j}
 function mpRender(){if(S&&S.role==='admin'&&tab==='gastos'&&!CD&&!$('#modal.on'))render()}
@@ -5330,14 +5331,14 @@ async function mpCargar(forzar){
   try{
     const[lk,l]=await Promise.all([DB.list('mpx:'),mpF({accion:'reporte_lista'})]);
     MPX.links={};(lk||[]).forEach(x=>{if(x&&x.k)MPX.links[x.k]=x});
-    const ls=(l.lista||[]).slice().sort((a,b)=>String(a.hasta)===String(b.hasta)?(String(a.creado)<String(b.creado)?1:-1):(String(a.hasta)<String(b.hasta)?1:-1));
+    const ls=(l.lista||[]).slice().sort((a,b)=>String(a.hasta)===String(b.hasta)?mpTs(b.creado)-mpTs(a.creado):(String(a.hasta)<String(b.hasta)?1:-1));
     const ult=ls[0]||null;
-    if(MPX.pedido&&ult&&new Date(ult.creado).getTime()>=MPX.pedido-120e3)MPX.pedido=0;
-    const viejo=!ult||Date.now()-new Date(ult.creado).getTime()>60*60e3;
-    if((viejo||forzar)&&Date.now()-n(LS.getItem('hv-mp-ped'))>10*60e3){
+    if(MPX.pedido&&ult&&mpTs(ult.creado)>=MPX.pedido-120e3)MPX.pedido=0;
+    const viejo=!ult||Date.now()-mpTs(ult.creado)>15*60e3;MPX.ultCreado=ult?ult.creado:'';
+    if((viejo&&Date.now()-n(LS.getItem('hv-mp-ped'))>10*60e3)||(forzar&&!MPX.pedido&&Date.now()-n(LS.getItem('hv-mp-ped'))>3*60e3)){
       const h=hoy();let d=mesPrev(mesDe(h))+'-01';if(d<MP_DESDE)d=MP_DESDE;
       await mpF({accion:'reporte_pedir',desde:mpDia(d,-5),hasta:h});LS.setItem('hv-mp-ped',String(Date.now()));MPX.pedido=Date.now();
-    }else if(forzar)toast('Ya se pidió a Mercado Pago hace un rato: tarda unos minutos y se actualiza solo.');
+    }else if(forzar)toast('Ya se le pidió a Mercado Pago: tarda unos minutos y aparece solo.');
     if(ult&&ult.archivo!==MPX.arch){
       const r=await mpF({accion:'reporte_leer',archivo:ult.archivo});
       MPX.rep={...ult,filas:r.filas||[]};MPX.arch=ult.archivo;MPX.cache=null;
@@ -5349,8 +5350,9 @@ async function mpCargar(forzar){
       const ms=new Set([mesDe(hoy()),mesPrev(mesDe(hoy()))]);for(const m of ms)await loadMonth(m);
     }
   }catch(e){MPX.err=errTxt(e)}
-  MPX.cargando=false;clearTimeout(MPX.t);
-  if(MPX.pedido&&Date.now()-MPX.pedido<20*60e3)MPX.t=setTimeout(()=>mpCargar(),60e3);
+  MPX.cargando=false;MPX.chk=Date.now();clearTimeout(MPX.t);
+  if(MPX.pedido&&Date.now()-MPX.pedido>20*60e3)MPX.pedido=0;
+  MPX.t=setTimeout(()=>{if(S&&S.role==='admin')mpCargar()},MPX.pedido?60e3:5*60e3);
   mpRender();
 }
 function mpNombre(x){const i=MPX.nom[String(x.id)]||null,d=i&&!/^(varios|bank transfer|payment - scheduled)?$/i.test(i.d)?i.d:'';
@@ -5369,7 +5371,7 @@ function mpCruce(){
   if(MPX.cache&&MPX.cache.key===key)return MPX.cache.r;
   const ops=mpOps();if(!ops.length){const r={ops:[],sobran:[]};MPX.cache={key,r};return r}
   const fs=ops.map(o=>o.fecha).sort(),desde=fs[0],hasta=fs[fs.length-1];
-  const movs=mpMovs(mpDia(desde,-5),mpDia(String((MPX.rep&&MPX.rep.creado)||'').slice(0,10)||hasta,2)),usado=new Set();
+  const movs=mpMovs(mpDia(desde,-5),mpDia((MPX.rep&&MPX.rep.creado?new Date(mpTs(MPX.rep.creado)-3*3600e3).toISOString().slice(0,10):'')||hasta,2)),usado=new Set();
   ops.forEach(o=>{o.movs=[];o.auto=false;const lk=MPX.links[o.k];o.estado=lk&&lk.estado==='nogasto'?'nogasto':'falta';o.lk=lk||null;
     movs.forEach((v,i)=>{if(!usado.has(i)&&v.x.mpOp===o.k){o.movs.push(v);usado.add(i)}})});
   ops.filter(o=>o.estado==='falta'&&!o.movs.length).sort((a,b)=>b.monto-a.monto).forEach(o=>{
@@ -5380,7 +5382,7 @@ function mpCruce(){
       if(rec(0,0))hit=idx.map(j=>c[j][1])}}
     if(hit){hit.forEach(i=>{usado.add(i);o.movs.push(movs[i])});o.auto=true}});
   ops.forEach(o=>{if(o.estado==='nogasto')return;const s=o.movs.reduce((a,v)=>a+v.real,0);o.anotado=Math.round(s*100)/100;o.falta=Math.round((o.monto-s)*100)/100;o.estado=o.movs.length&&Math.abs(o.falta)<=2+o.movs.length?'ok':'falta'});
-  const fin=String((MPX.rep&&MPX.rep.creado)||'').slice(0,10)||hasta;const sobran=movs.filter((v,i)=>!usado.has(i)&&v.x.fecha>=desde&&v.x.fecha<mpDia(fin,-1));
+  const fin=(MPX.rep&&MPX.rep.creado?new Date(mpTs(MPX.rep.creado)-3*3600e3).toISOString().slice(0,10):'')||hasta;const sobran=movs.filter((v,i)=>!usado.has(i)&&v.x.fecha>=desde&&v.x.fecha<mpDia(fin,-1));
   const r={ops:ops.sort((a,b)=>(a.fecha+a.hora)<(b.fecha+b.hora)?1:-1),sobran};MPX.cache={key,r};return r}
 function mpFaltan(){return MPX.rep?mpCruce().ops.filter(o=>o.estado==='falta').length:0}
 function mpAnotar(k){const o=mpCruce().ops.find(x=>x.k===k);if(!o)return;const ab=mesesAbiertos();if(!ab.length)return toast('No hay meses abiertos',true);
@@ -5395,10 +5397,13 @@ function mpAviso(){
   if(!(S&&S.role==='admin'))return'';
   if(!MPX.rep&&!MPX.cargando&&!MPX.err&&!MPX.ini){MPX.ini=1;setTimeout(()=>mpCargar(),0)}
   if(!MPX.rep)return'';
-  const F=mpCruce().ops.filter(o=>o.estado==='falta');if(!F.length)return'';
+  const F=mpCruce().ops.filter(o=>o.estado==='falta');
+  const cr=MPX.ultCreado?new Date(mpTs(MPX.ultCreado)):null,crF=cr?new Date(cr.getTime()-3*3600e3).toISOString():'',hh=crF?crF.slice(11,16):'';
+  const est=`<span class="xs mut">${MPX.pedido||MPX.cargando?'Buscando movimientos nuevos en Mercado Pago…':'Datos de Mercado Pago de las '+(crF&&crF.slice(0,10)!==hoy()?fFecha(crF.slice(0,10))+' ':'')+hh+' hs'}</span> <button class="btn o sm" style="margin-left:6px" onclick="mpCargar(true)" ${MPX.pedido||MPX.cargando?'disabled':''}>↻ Actualizar</button>`;
+  if(!F.length)return`<div class="row" style="margin-bottom:10px"><span class="sm mut">💳 Mercado Pago: todo anotado ✓</span><span class="sp"></span>${est}</div>`;
   const ver=MPX.todos?F:F.slice(0,3);
   return`<div class="card" style="margin-bottom:12px;border-left:4px solid var(--y,#f2c94c);padding:12px 14px">
-  <div class="row" style="margin-bottom:6px"><b>💳 Salió plata de Mercado Pago que no está anotada</b><span class="sp"></span><span class="sm mut">${F.length} · ${money(F.reduce((a,o)=>a+(o.movs.length?o.falta:o.monto),0))}</span></div>
+  <div class="row" style="margin-bottom:6px"><b>💳 Salió plata de Mercado Pago que no está anotada</b><span class="sm mut" style="margin-left:8px">${F.length} · ${money(F.reduce((a,o)=>a+(o.movs.length?o.falta:o.monto),0))}</span><span class="sp"></span>${est}</div>
   ${ver.map(o=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line,#eee)"><span class="sm" style="min-width:110px">${fFecha(o.fecha)} <span class="xs mut">${o.hora}</span></span><span class="sm sp">${esc(o.nom)}<span class="xs mut" style="display:block">N° de operación ${esc(o.id)} · sin impuesto ${money(Math.round((o.movs.length?o.falta:o.monto)/(1+n(ADM.debitoPagos)/100)*100)/100)}</span>${o.movs.length?` <span class="xs" style="color:var(--blue)">· ya anotado ${money(o.anotado)}, falta ${money(o.falta)}</span>`:''}</span><b class="num" style="margin-right:10px">${money(o.movs.length?o.falta:o.monto)}</b><button class="btn y sm" onclick="mpAnotar('${esc(o.k)}')">Sí, anotar</button><button class="btn o sm" style="margin-left:6px" onclick="mpNoGasto('${esc(o.k)}')" title="Pase entre cuentas nuestras o algo ya anotado de otra forma">No es un gasto</button></div>`).join('')}
   ${F.length>3?`<button class="btn o sm" style="margin-top:6px" onclick="MPX.todos=!MPX.todos;render()">${MPX.todos?'Ver menos':'Ver los '+F.length}</button>`:''}
   </div>`}
@@ -7040,5 +7045,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-09c -->
+<!-- version 2026-12-09d -->
 </html>
