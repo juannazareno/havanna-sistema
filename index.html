@@ -1426,9 +1426,24 @@ async function empGuardar(){const e=EMPF;if(!String(e.nombre).trim())return toas
   if(i>=0)CFG.empleados[i]=e;else CFG.empleados.push(e);
   await safe(()=>DB.set('cfg',CFG),'Empleado guardado');if(ctPos)await ctContratado(ctPos,e.id);closeModal();EMPF=null;render()}
 async function empBaja(on){EMPF.activo=on;if(!on)EMPF.baja=hoy();await empGuardar()}
+function antResumenHTML(a){const e=emp(a.empId);if(!e)return'';const m=mesDe((a.ts||'').slice(0,10)||hoy());const V=valesEmp(e.id,m),d=antDisponible(e,m,a.id),queda=d.disp-n(a.monto);
+  const otros=D.ant.filter(x=>x.empId===e.id&&x.id!==a.id&&(x.estado==='solicitado'||x.estado==='aprobado')&&mesDe((x.ts||'').slice(0,10)||hoy())===m);
+  const adc=(D.adc||[]).filter(x=>x.empId===e.id&&x.estado!=='anulado').map(x=>({x,desc:adcDescontado(x,m)})).filter(o=>n(o.x.monto)-o.desc>0.5||adcCuota(o.x,m));
+  const fila=(t,v,c)=>`<div class="row" style="padding:2px 0"><span class="sm sp">${t}</span><b class="num ${c||''}">${v}</b></div>`;
+  return`<div style="width:100%;margin-top:8px;padding:10px 12px;background:var(--bg2,#f7f5f0);border-radius:10px">
+   <div class="xs mut" style="margin-bottom:4px">Todo lo de ${esc(e.nombre)} en ${mesNom(m)}</div>
+   ${fila('Sueldo base',n(e.base)?money(e.base):'sin base cargada')}
+   ${fila('Ya tomó este mes (se le descuenta del sueldo)',money(V.total))}
+   ${V.det.length?`<div style="margin:2px 0 4px 12px">${V.det.map(t=>`<div class="xs mut">· ${esc(t)}</div>`).join('')}</div>`:''}
+   ${otros.length?fila('Otros anticipos pedidos o aprobados sin entregar',money(otros.reduce((t,x)=>t+n(x.monto),0)))+`<div style="margin:2px 0 4px 12px">${otros.map(x=>`<div class="xs mut">· ${fFecha((x.ts||'').slice(0,10))} ${money(x.monto)} (${x.estado==='aprobado'?'aprobado, falta entregar':'pedido'})</div>`).join('')}</div>`:''}
+   ${adc.length?`<div class="sm" style="margin-top:4px">Adelantos en cuotas</div><div style="margin:2px 0 4px 12px">${adc.map(o=>{const q=adcCuota(o.x,m);return`<div class="xs">· Se le prestó ${money(o.x.monto)} en ${o.x.cuotas} cuota${n(o.x.cuotas)>1?'s':''} desde ${mesNom(o.x.desde)}${q?` · este mes ${q.final?'lo que falta':'cuota '+q.k+' de '+q.N}: ${money(q.monto)}`:''} · <b>falta devolver ${money(Math.max(0,n(o.x.monto)-o.desc))}</b></div>`}).join('')}</div>`:''}
+   ${fila('Le queda disponible antes de este pedido',money(d.disp))}
+   ${fila('Si se aprueba, le queda',money(queda),queda<0?'dn':'')}
+   ${queda<0?`<div class="al w" style="margin-top:6px"><span>Pide ${money(-queda)} más de lo que le queda de sueldo este mes.</span></div>`:''}
+  </div>`}
 function rrhhAnticipos(){const sol=D.ant.filter(a=>a.estado==='solicitado');const m=mesDe(hoy());const ult=D.ant.filter(a=>a.estado!=='solicitado').sort((a,b)=>(a.ts||'')<(b.ts||'')?1:-1).slice(0,40);
   const st={aprobado:'<span class="pill p-i">Aprobado · falta entregar</span>',rechazado:'<span class="pill p-bad">Rechazado</span>',entregado:'<span class="pill p-ok">Entregado</span>'};
-  return`<h2 class="sec">Anticipos</h2><div class="card"><h3>Para aprobar</h3>${sol.length?sol.map(a=>`<div class="it"><div class="m"><b>${esc(a.nombre)} · ${money(a.monto)}</b><span class="sm mut">Lo pide ${esc(suc(a.suc).nombre)} · ${esc(a.motivo||'sin motivo')} · ${esc(a.por||'')}${(()=>{const e=emp(a.empId);return e&&e.suc!==a.suc?' · trabaja en '+esc(suc(e.suc).nombre):''})()}</span></div><button class="btn sm g" onclick="antDecidir('${a.id}','aprobado')">Aprobar</button> <button class="btn sm o" onclick="antDecidir('${a.id}','rechazado')">Rechazar</button></div>`).join(''):'<div class="empty">No hay anticipos para aprobar.</div>'}</div>
+  return`<h2 class="sec">Anticipos</h2><div class="card"><h3>Para aprobar</h3>${sol.length?sol.map(a=>`<div class="it" style="flex-wrap:wrap"><div class="m"><b>${esc(a.nombre)} · ${money(a.monto)}</b><span class="sm mut">Lo pide ${esc(suc(a.suc).nombre)} · ${esc(a.motivo||'sin motivo')} · ${esc(a.por||'')}${(()=>{const e=emp(a.empId);return e&&e.suc!==a.suc?' · trabaja en '+esc(suc(e.suc).nombre):''})()}</span></div><button class="btn sm g" onclick="antDecidir('${a.id}','aprobado')">Aprobar</button> <button class="btn sm o" onclick="antDecidir('${a.id}','rechazado')">Rechazar</button>${antResumenHTML(a)}</div>`).join(''):'<div class="empty">No hay anticipos para aprobar.</div>'}</div>
   <div class="card"><h3>Últimos anticipos</h3>${ult.length?ult.map(a=>`<div class="it"><div class="m"><b>${esc(a.nombre)} · ${money(a.monto)}</b><span class="sm mut">${esc(suc(a.suc).nombre)} · ${a.origen==='admin'?'Administración':'Sucursal'}${a.entregado?' · entregado '+fFecha(a.entregado):''}</span></div>${st[a.estado]||''}</div>`).join(''):'<div class="empty">—</div>'}</div>`}
 let CERTE=null;
 function rrhhCert(){const ls=D.cert.slice().sort((a,b)=>(a.desde||'')<(b.desde||'')?1:-1).slice(0,60),ed=S.role==='rrhh'||S.role==='dueno',eq=CFG.empleados.filter(e=>e.activo!==false).sort((a,b)=>a.nombre<b.nombre?-1:1);
@@ -7045,5 +7060,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-09d -->
+<!-- version 2026-12-09e -->
 </html>
