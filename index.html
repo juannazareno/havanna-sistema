@@ -473,7 +473,7 @@ let CFG=null,ADM=null;
 async function loadConfig(){
   CFG=await DB.get('cfg');if(!CFG){CFG=seedCfg();await DB.set('cfg',CFG)}
   ADM=await DB.get('adm');if(!ADM){ADM=seedAdm();await DB.set('adm',ADM)}
-  const _cc=await DB.get('calcfg');CALT=_cc&&_cc.tpl&&_cc.tpl.v===2?_cc.tpl:null;CALC=await DB.get('calcarta');if(CALC&&!CALC.prods)CALC=null;CAFCFG=await DB.get('calcafe');CALINI=await DB.get('calini');MTC=await DB.get('mantcfg');MKC=await DB.get('mktcfg');COSTOCFG=await DB.get('costocfg');if(!MTC){try{await mtSeed()}catch(e){console.error('mtSeed',e)}}
+  FRA=await DB.get('francos');const _cc=await DB.get('calcfg');CALT=_cc&&_cc.tpl&&_cc.tpl.v===2?_cc.tpl:null;CALC=await DB.get('calcarta');if(CALC&&!CALC.prods)CALC=null;CAFCFG=await DB.get('calcafe');CALINI=await DB.get('calini');MTC=await DB.get('mantcfg');MKC=await DB.get('mktcfg');COSTOCFG=await DB.get('costocfg');if(!MTC){try{await mtSeed()}catch(e){console.error('mtSeed',e)}}
   CARTA=await DB.get('carta');if(!CARTA||!CARTA.prods){CARTA=JSON.parse(JSON.stringify(CARTA_INICIAL));CARTA.prods.forEach(p=>{p.prov='';p.activo=true});CARTA.v2=true;await DB.set('carta',CARTA)}
   if(!CARTA.v2){CARTA.prods.forEach(p=>{if(p.nombre==='CROQUE')p.nombre='CROQUE MONSIEUR';if(p.nombre==='LATTE AVELLANA')p.nombre='LATTE CHOCO Y AVELLANAS'});CARTA.v2=true;await DB.set('carta',CARTA)}
   if(!CFG.checkTurnoV1){const nuevos=['Dejé porciones de yogur para el otro turno','Dejé porciones de huevo para el otro turno','Dejé café preparado para la jarra','Dejé té preparado para el bubble tea'];CFG.checklist=CFG.checklist||[];nuevos.forEach(t=>{if(!CFG.checklist.includes(t))CFG.checklist.push(t)});CFG.checkTurnoV1=true;try{await DB.set('cfg',CFG)}catch(e){console.error(e)}}
@@ -1543,10 +1543,70 @@ function cfHTML(w,dias,ed){const es=cfEmps();
   return`<div class="card"><h3>Cubre francos · dónde va cada uno</h3><p class="sm mut" style="margin-top:-6px">Elegí para cada día la sucursal y el turno, o Franco. Se carga solo en la grilla de esa sucursal con el horario del turno, y le aparece al responsable en la planilla de personal. Si un día tiene un horario distinto, cambialo desde la solapa de la sucursal.</p>
   <div class="tw"><table class="t"><thead><tr><th>Empleado</th>${dias.map((d,i)=>`<th>${DSEM[i]} ${d.slice(8)}/${d.slice(5,7)}</th>`).join('')}<th class="r">Horas</th></tr></thead><tbody>${filas}</tbody></table></div>
   ${ed?`<div class="row" style="margin-top:10px"><button class="btn o" onclick="cfCopiarAnterior()">Copiar semana anterior</button><span class="xs mut">Para sumar o sacar gente de esta lista, tildá "Cubre francos" en la ficha del empleado.</span></div>`:''}</div>`}
-function rrhhTurnos(){if(!GSEM)GSEM=lunesDe(hoy());if(!GSUC||(GSUC!==CF_ID&&!CFG.sucursales.some(x=>x.id===GSUC)))GSUC=(CFG.sucursales.find(x=>x.control)||CFG.sucursales[0]).id;const w=GSEM,dias=diasDe(w);if(!GDIA||!dias.includes(GDIA))GDIA=dias.includes(hoy())?hoy():dias[0];
+/* ---- francos por grupo (como el Excel de RRHH): un día de franco por semana para cada grupo; imagen de 2 semanas para el grupo de WhatsApp ---- */
+let FRA=null;const FR_ID='__fr';
+const FR_PST=['Caja','Café','Horno','Mozo'];
+const FR_GRUPOS=[['1M','rep','Mañana'],['1T','rep','Tarde'],['2M','ill','Mañana'],['2T','ill','Tarde'],['3M','vv','Mañana'],['3T','vv','Tarde'],['4G','','Cubre francos']];
+function fraDe(){if(!FRA||!FRA.grupos)FRA={grupos:FR_GRUPOS.map(([id,sid,t])=>({id,suc:sid,turno:t,emps:{}})),dias:{}};if(!FRA.dias)FRA.dias={};return FRA}
+const fraNom=g=>g.suc?(suc(g.suc)||{}).nombre+' · '+g.turno:'Cubre francos';
+const fraGente=g=>FR_PST.map(p=>g.emps[p]).filter(Boolean).map(id=>emp(id)).filter(e=>e&&e.activo!==false);
+const fraTiene=(f,gid)=>(fraDe().dias[f]||[]).includes(gid);
+const fraEd=()=>S&&['rrhh','dueno','gerente'].includes(S.role);
+async function fraGuardar(){await safe(()=>DB.set('francos',FRA),'Guardado');render()}
+function fraSet(f,gid){if(!fraEd())return;const F=fraDe();const L=(F.dias[f]||[]).filter(x=>x!==gid);if(!fraTiene(f,gid))L.push(gid);if(L.length)F.dias[f]=L.sort();else delete F.dias[f];fraGuardar()}
+function fraEmp(gid,p,id){if(!fraEd())return;const g=fraDe().grupos.find(x=>x.id===gid);if(id)g.emps[p]=id;else delete g.emps[p];fraGuardar()}
+/* avisos de una semana */
+function fraAvisos(w){const F=fraDe(),A=[],dias=diasDe(w).concat(diasDe(sumDias(w,7)));
+  F.grupos.filter(g=>fraGente(g).length&&!dias.some(f=>fraTiene(f,g.id))).forEach(g=>A.push(`${g.id} (${fraNom(g)}) no tiene ningún franco en estas dos semanas`));
+  dias.forEach(f=>{const L=(F.dias[f]||[]).filter(x=>x!=='4G');const d=`${dNom(f)} ${fFecha(f).slice(0,5)}`;if(L.length>1)A.push(`${d}: francan ${L.join(' y ')} el mismo día y Cubre francos cubre a uno solo`);if(L.length&&fraTiene(f,'4G'))A.push(`${d}: franca ${L.join(' y ')} y también Cubre francos: nadie los cubre`)});
+  const vistos={};F.grupos.forEach(g=>FR_PST.forEach(p=>{const id=g.emps[p];if(id){(vistos[id]=vistos[id]||[]).push(g.id)}}));Object.entries(vistos).forEach(([id,L])=>{if(L.length>1)A.push(`${(emp(id)||{}).nombre||''} está en dos grupos (${L.join(' y ')})`)});
+  return A}
+/* imagen para WhatsApp: 2 semanas, día por día, quién tiene franco */
+function fraCanvas(w){const F=fraDe(),dias=diasDe(w).concat(diasDe(sumDias(w,7))),W=1080,pad=48,ctx0=document.createElement('canvas').getContext('2d');
+  const font=(px,b)=>`${b?'700 ':'500 '}${px}px Inter, Helvetica, Arial, sans-serif`;
+  const wrap=(t,px,b,max)=>{ctx0.font=font(px,b);const ws=String(t).split(' ');const L=[];let l='';ws.forEach(x=>{const k=l?l+' '+x:x;if(ctx0.measureText(k).width>max&&l){L.push(l);l=x}else l=k});if(l)L.push(l);return L};
+  const colD=210,txtW=W-pad*2-colD-24;
+  const filas=dias.map(f=>{const gs=F.grupos.filter(g=>fraTiene(f,g.id));const items=gs.map(g=>({t:fraNom(g),n:wrap(fraGente(g).map(e=>e.nombre).join(' · ')||'(sin personas cargadas)',26,false,txtW)}));
+    const h=Math.max(104,items.reduce((a,x)=>a+40+x.n.length*34+8,16));return{f,items,h}});
+  const H=pad+150+filas.reduce((a,x)=>a+x.h,0)+2*70+90;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#f7f6f2';x.fillRect(0,0,W,H);
+  x.fillStyle='#141412';x.fillRect(0,0,W,140);x.fillStyle='#f2cf4a';x.font=font(54,true);x.fillText('FRANCOS',pad,72);
+  x.fillStyle='#ffffff';x.font=font(28,false);x.fillText(`Del ${dNom(dias[0]).toLowerCase()} ${fFecha(dias[0]).slice(0,5)} al ${dNom(dias[13]).toLowerCase()} ${fFecha(dias[13]).slice(0,5)}`,pad,116);
+  let y=150;
+  filas.forEach((r,i)=>{if(i%7===0){y+=14;x.fillStyle='#6b5410';x.font=font(26,true);x.fillText(`SEMANA DEL ${fFecha(dias[i]).slice(0,5)} AL ${fFecha(dias[i+6]).slice(0,5)}`,pad,y+34);y+=56}
+    const fin=(i%7)>=5;x.fillStyle=fin?'#fcece8':'#ffffff';x.fillRect(pad,y,W-pad*2,r.h-8);
+    x.fillStyle=fin?'#c2412d':'#141412';x.fillRect(pad,y,8,r.h-8);
+    x.fillStyle=fin?'#c2412d':'#141412';x.font=font(30,true);x.fillText(['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][i%7],pad+28,y+44);
+    x.fillStyle='#86837a';x.font=font(24,false);x.fillText(fFecha(r.f).slice(0,5),pad+28,y+78);
+    let yy=y+16;const xx=pad+colD+24;
+    if(!r.items.length){x.fillStyle='#86837a';x.font=font(26,false);x.fillText('Nadie tiene franco',xx,y+46)}
+    r.items.forEach(it=>{x.fillStyle='#141412';x.font=font(28,true);x.fillText(it.t,xx,yy+30);yy+=40;x.fillStyle='#3d3c37';x.font=font(26,false);it.n.forEach(l=>{x.fillText(l,xx,yy+26);yy+=34});yy+=8});
+    y+=r.h});
+  x.fillStyle='#86837a';x.font=font(22,false);x.fillText('Havanna Catamarca · RRHH',pad,H-36);
+  return c}
+function fraDescargar(w){const c=fraCanvas(w),d=diasDe(sumDias(w,7));const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`Francos ${fFecha(w).slice(0,5).replace('/','-')} al ${fFecha(d[6]).slice(0,5).replace('/','-')}.png`;document.body.appendChild(a);a.click();a.remove();toast('Imagen descargada: mandala al grupo')}
+function fraHTML(w){const F=fraDe(),ed=fraEd(),w2=sumDias(w,7),dias=diasDe(w).concat(diasDe(w2));
+  const cel=(g,f)=>{const on=fraTiene(f,g.id),fin=[5,6].includes((new Date(f+'T12:00:00').getDay()+6)%7);
+    return`<td class="xs" style="text-align:center;padding:4px;${fin?'background:#fcece8;':''}${ed?'cursor:pointer;':''}" ${ed?`onclick="fraSet('${f}','${g.id}')"`:''}>${on?`<span class="pill" style="background:var(--ink);color:#fff">${f.slice(8)}/${f.slice(5,7)}</span>`:'<span class="mut">·</span>'}</td>`};
+  const filas=F.grupos.map(g=>{const ge=fraGente(g);return`<tr><td class="sm" style="min-width:170px"><b>${g.id}</b> · ${esc(fraNom(g))}<div class="xs mut">${ge.length?esc(ge.map(e=>e.nombre).join(', ')):'Sin personas: cargalas abajo'}</div></td>${dias.map(f=>cel(g,f)).join('')}</tr>`}).join('');
+  const av=fraAvisos(w);
+  const opts=(g,sel)=>{const act=CFG.empleados.filter(e=>e.activo!==false&&!e.sueldoOtro);const cf=act.filter(e=>e.cubreFrancos),pr=g.suc?act.filter(e=>e.suc===g.suc):[],resto=act.filter(e=>!cf.includes(e)&&!pr.includes(e));
+    const o=(l,es)=>es.length?`<optgroup label="${esc(l)}">${es.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.nombre)} · ${esc(e.puesto||'')}</option>`).join('')}</optgroup>`:'';
+    return(g.suc?o('De '+suc(g.suc).nombre,pr)+o('Cubre francos',cf):o('Cubre francos',cf)+o('De las sucursales',pr))+o('Resto',resto)};
+  const grupos=F.grupos.map(g=>`<div class="card" style="margin-bottom:8px"><h3 style="margin-bottom:6px">${g.id} · ${esc(fraNom(g))}</h3><div class="grid g4">${FR_PST.map(p=>`<div class="fld"><label class="f">${esc(pstN(p))}</label><select class="in" ${ed?'':'disabled'} onchange="fraEmp('${g.id}','${p}',this.value)"><option value="">— nadie —</option>${opts(g,g.emps[p]||'')}</select></div>`).join('')}</div></div>`).join('');
+  let img='';try{img=fraCanvas(w).toDataURL('image/png')}catch(e){console.error(e)}
+  return`<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><h3 class="sp" style="margin:0">Francos de las dos semanas: del ${fFecha(w).slice(0,5)} al ${fFecha(dias[13]).slice(0,5)}</h3><button class="btn y" onclick="fraDescargar('${w}')">⬇ Descargar francos (imagen)</button></div>
+  <p class="sm mut" style="margin:6px 0 10px">${ed?'Tocá el día de franco de cada grupo para marcarlo. Si lo tocás de nuevo, se saca.':'Días de franco de cada grupo.'} Por ahora no cambia la grilla de las sucursales.</p>
+  ${av.length?`<div class="al w" style="margin-bottom:10px"><span>${av.map(esc).join('<br>')}</span></div>`:''}
+  <div class="tw"><table class="t"><thead><tr><th>Grupo</th>${dias.map((f,i)=>`<th style="text-align:center;${i%7>=5?'background:#fcece8;color:#c2412d':''}${i===7?';border-left:2px solid var(--line)':''}">${DSEM[i%7]}<br>${f.slice(8)}/${f.slice(5,7)}</th>`).join('')}</tr></thead><tbody>${filas}</tbody></table></div></div>
+  ${img?`<div class="card"><h3>Así sale la imagen</h3><img src="${img}" alt="Francos" style="max-width:420px;width:100%;border:1px solid var(--line);border-radius:12px"></div>`:''}
+  <h2 class="sec">Grupos</h2><p class="sm mut" style="margin-top:-6px">Las 4 personas de cada grupo (una por puesto). Se cargan una vez y se cambian solo si alguien pasa a otro turno o entra alguien nuevo.</p>${grupos}`}
+function rrhhTurnos(){if(!GSEM)GSEM=lunesDe(hoy());if(!GSUC||(GSUC!==CF_ID&&GSUC!==FR_ID&&!CFG.sucursales.some(x=>x.id===GSUC)))GSUC=(CFG.sucursales.find(x=>x.control)||CFG.sucursales[0]).id;const w=GSEM,dias=diasDe(w);if(!GDIA||!dias.includes(GDIA))GDIA=dias.includes(hoy())?hoy():dias[0];
   const cabT=`<div class="row" style="margin-bottom:12px"><h2 class="sec sp" style="margin:0">Turnos y francos</h2><button class="btn o sm" onclick="GSEM=sumDias(GSEM,-7);GDIA=null;render()">◀</button><b class="sm">Semana del ${fFecha(w)} al ${fFecha(dias[6])}</b><button class="btn o sm" onclick="GSEM=sumDias(GSEM,7);GDIA=null;render()">▶</button>${w!==lunesDe(hoy())?`<button class="btn o sm" onclick="GSEM=null;GDIA=null;render()">Hoy</button>`:''}</div>
-  <div class="seg" style="margin-bottom:12px;flex-wrap:wrap">${CFG.sucursales.map(s=>`<button class="${s.id===GSUC?'on':''}" onclick="GSUC='${s.id}';render()">${esc(s.nombre)}</button>`).join('')}<button class="${GSUC===CF_ID?'on':''}" onclick="GSUC=CF_ID;render()">Cubre francos</button></div>`;
+  <div class="seg" style="margin-bottom:12px;flex-wrap:wrap">${CFG.sucursales.map(s=>`<button class="${s.id===GSUC?'on':''}" onclick="GSUC='${s.id}';render()">${esc(s.nombre)}</button>`).join('')}<button class="${GSUC===CF_ID?'on':''}" onclick="GSUC=CF_ID;render()">Cubre francos</button><button class="${GSUC===FR_ID?'on':''}" onclick="GSUC=FR_ID;render()">Francos (2 semanas)</button></div>`;
   if(GSUC===CF_ID)return cabT+cfHTML(w,dias,S.role==='rrhh'||S.role==='dueno'||S.role==='gerente');
+  if(GSUC===FR_ID)return cabT+fraHTML(w);
   const x=suc(GSUC),f=GDIA,g=griDe(w),ed=S.role==='rrhh'||S.role==='dueno'||S.role==='gerente',mn=sucMin(GSUC);
   const estado=(d,t)=>{const its=griItems(d,GSUC,t),fal=griFaltan(d,GSUC,t);return !its.length&&!Object.keys(mn).length?'<span class="xs mut">—</span>':fal.length?`<span class="pill p-bad">Falta: ${esc(fal.join(', '))}</span>`:`<span class="pill p-ok">✓ ${its.length}</span>`};
   const fila=(it)=>{const av=it.empId?griAvisos(it):[];const dis=ed?'':'disabled';return`<tr><td class="sm"><b>${esc(pstN(it.puesto))}</b></td>
@@ -7128,5 +7188,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-10c -->
+<!-- version 2026-12-10d -->
 </html>
