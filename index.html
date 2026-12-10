@@ -5367,19 +5367,34 @@ async function mpCargar(forzar){
       }catch(e){console.error(e)}
       const ms=new Set([mesDe(hoy()),mesPrev(mesDe(hoy()))]);for(const m of ms)await loadMonth(m);
     }
+    await mpRecientes();
   }catch(e){MPX.err=errTxt(e)}
   MPX.cargando=false;MPX.chk=Date.now();clearTimeout(MPX.t);
   if(MPX.pedido&&Date.now()-MPX.pedido>20*60e3)MPX.pedido=0;
   MPX.t=setTimeout(()=>{if(S&&S.role==='admin')mpCargar()},MPX.pedido?60e3:5*60e3);
   mpRender();
 }
+async function mpRecientes(){
+  /* pagos de servicios, débitos y transferencias entre cuentas de Mercado Pago: Mercado Pago los informa al instante */
+  if(!MPX.rep)return;
+  try{const f=(MPX.rep.filas||[]).filter(x=>x.fecha&&x.tipo!=='total');const u=f.length?f[f.length-1].fecha.slice(0,10):hoy();
+    const mv=await mpF({accion:'movimientos',desde:mpDia(u,-1),hasta:hoy()});
+    const L=(mv.movimientos||[]).filter(x=>x.sentido==='sale'&&x.estado==='approved');
+    const nuevos=[];L.forEach(x=>{const k=String(x.id);const prev=MPX.nom[k];MPX.nom[k]={d:String(x.descripcion||'').trim(),op:x.operacion||'',dest:x.destino||null,quien:prev?prev.quien:''};if(x.destino&&x.operacion==='money_transfer'&&!(prev&&prev.quien))nuevos.push(x.destino)});
+    const ids=[...new Set(nuevos)].slice(0,40);
+    if(ids.length){try{const us=await mpF({accion:'usuarios',ids});Object.values(MPX.nom).forEach(v=>{if(v.dest&&us.usuarios&&us.usuarios[String(v.dest)])v.quien=us.usuarios[String(v.dest)]})}catch(e){console.error(e)}}
+    MPX.rec=L;MPX.cache=null}catch(e){console.error(e)}}
 function mpNombre(x){const i=MPX.nom[String(x.id)]||null,d=i&&!/^(varios|bank transfer|payment - scheduled)?$/i.test(i.d)?i.d:'';
   if(/^fee/.test(x.descripcion))return'Comisión de Mercado Pago';
   if(x.descripcion==='payment'&&i){if(i.op==='money_transfer')return'Transferencia'+(i.quien?' a '+i.quien:' a una cuenta de Mercado Pago');const t=i.op==='recurring_payment'?'Débito automático':'Pago / débito';return t+(d?' · '+d:'')}
   if(x.descripcion==='payout')return'Transferencia a un banco (CBU)';
   return MP_NOM[x.descripcion]||x.descripcion}
 function mpQuien(o){const i=MPX.nom[o.id];if(i&&i.quien)return i.quien;return i&&!/^(varios|bank transfer|payment - scheduled)?$/i.test(i.d)?i.d:''}
-function mpOps(){return((MPX.rep&&MPX.rep.filas)||[]).filter(x=>x.tipo!=='total'&&x.tipo!=='initial_available_balance'&&n(x.sale)>0&&!/^reserve/.test(x.descripcion)&&x.fecha&&x.fecha.slice(0,10)>=MP_DESDE).map(x=>({k:String(x.id)+'-'+x.descripcion,id:String(x.id),fecha:x.fecha.slice(0,10),hora:x.fecha.slice(11,16),monto:n(x.sale),tipo:x.descripcion,nom:mpNombre(x)}))}
+function mpOps(){const A=((MPX.rep&&MPX.rep.filas)||[]).filter(x=>x.tipo!=='total'&&x.tipo!=='initial_available_balance'&&n(x.sale)>0&&!/^reserve/.test(x.descripcion)&&x.fecha&&x.fecha.slice(0,10)>=MP_DESDE).map(x=>({k:String(x.id)+'-'+x.descripcion,id:String(x.id),fecha:x.fecha.slice(0,10),hora:x.fecha.slice(11,16),monto:n(x.sale),tipo:x.descripcion,nom:mpNombre(x)}));
+  const ya=new Set(A.map(o=>o.k)),deb=1+n(ADM.debitoPagos)/100;
+  (MPX.rec||[]).forEach(x=>{const k=String(x.id)+'-payment';if(ya.has(k))return;const t=x.fecha?new Date(new Date(x.fecha).getTime()-3*3600e3).toISOString():'';if(!t||t.slice(0,10)<MP_DESDE)return;
+    A.push({k,id:String(x.id),fecha:t.slice(0,10),hora:t.slice(11,16),monto:Math.round(n(x.monto)*deb*100)/100,tipo:'payment',rec:true,nom:mpNombre({id:x.id,descripcion:'payment'})})});
+  return A}
 function mpMovs(desde,hasta){const L=[];Object.entries(D.mov).forEach(([m,a])=>(a||[]).forEach(x=>{if(x.cuenta==='mp'&&MP_TSAL.includes(x.tipo)&&x.fecha>=desde&&x.fecha<=hasta)L.push({x,m,real:Math.round(n(x.monto)*(1+n(x.pctDeb)/100)*100)/100})}));
   D.pre.forEach(p=>{if(p.sentido==='dado'&&p.cuenta==='mp'&&p.fecha>=desde&&p.fecha<=hasta)L.push({x:{...p,proveedor:'Préstamo a '+p.negocio,concepto:p.detalle||''},m:p.mes,real:Math.round(n(p.monto)*(1+n(p.pctDeb)/100)*100)/100,pre:true})});return L}
 function mpMismoProv(ps){const w=p=>new Set(nzA(String(p||'')).split(/[^a-z0-9]+/).filter(x=>x.length>=4));const ws=ps.map(w);return[...ws[0]].some(x=>ws.every(z=>z.has(x)))}
@@ -5422,7 +5437,7 @@ function mpAviso(){
   const ver=MPX.todos?F:F.slice(0,3);
   return`<div class="card" style="margin-bottom:12px;border-left:4px solid var(--y,#f2c94c);padding:12px 14px">
   <div class="row" style="margin-bottom:6px"><b>💳 Salió plata de Mercado Pago que no está anotada</b><span class="sm mut" style="margin-left:8px">${F.length} · ${money(F.reduce((a,o)=>a+(o.movs.length?o.falta:o.monto),0))}</span><span class="sp"></span>${est}</div>
-  ${ver.map(o=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line,#eee)"><span class="sm" style="min-width:110px">${fFecha(o.fecha)} <span class="xs mut">${o.hora}</span></span><span class="sm sp">${esc(o.nom)}<span class="xs mut" style="display:block">N° de operación ${esc(o.id)} · sin impuesto ${money(Math.round((o.movs.length?o.falta:o.monto)/(1+n(ADM.debitoPagos)/100)*100)/100)}</span>${o.movs.length?` <span class="xs" style="color:var(--blue)">· ya anotado ${money(o.anotado)}, falta ${money(o.falta)}</span>`:''}</span><b class="num" style="margin-right:10px">${money(o.movs.length?o.falta:o.monto)}</b><button class="btn y sm" onclick="mpAnotar('${esc(o.k)}')">Sí, anotar</button><button class="btn o sm" style="margin-left:6px" onclick="mpNoGasto('${esc(o.k)}')" title="Pase entre cuentas nuestras o algo ya anotado de otra forma">No es un gasto</button></div>`).join('')}
+  ${ver.map(o=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line,#eee)"><span class="sm" style="min-width:110px">${fFecha(o.fecha)} <span class="xs mut">${o.hora}</span></span><span class="sm sp">${esc(o.nom)}<span class="xs mut" style="display:block">${o.rec?'<b style="color:var(--blue)">Recién</b> · ':''}N° de operación ${esc(o.id)} · sin impuesto ${money(Math.round((o.movs.length?o.falta:o.monto)/(1+n(ADM.debitoPagos)/100)*100)/100)}</span>${o.movs.length?` <span class="xs" style="color:var(--blue)">· ya anotado ${money(o.anotado)}, falta ${money(o.falta)}</span>`:''}</span><b class="num" style="margin-right:10px">${money(o.movs.length?o.falta:o.monto)}</b><button class="btn y sm" onclick="mpAnotar('${esc(o.k)}')">Sí, anotar</button><button class="btn o sm" style="margin-left:6px" onclick="mpNoGasto('${esc(o.k)}')" title="Pase entre cuentas nuestras o algo ya anotado de otra forma">No es un gasto</button></div>`).join('')}
   ${F.length>3?`<button class="btn o sm" style="margin-top:6px" onclick="MPX.todos=!MPX.todos;render()">${MPX.todos?'Ver menos':'Ver los '+F.length}</button>`:''}
   </div>`}
 function impuestosMes(m){const dias={},tot={},porCta={};
@@ -7063,5 +7078,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-09g -->
+<!-- version 2026-12-10a -->
 </html>
