@@ -1044,7 +1044,10 @@ async function finLogin(){
 /* ---------------- mensajes (compartido) ---------------- */
 function inboxIds(){if(!S)return[];if(S.role==='compras')return['compras'];if(S.role==='calidad')return['calidad'];if(S.role==='mant')return['mant'];if(S.role==='mkt')return['marketing'];if(S.role==='stock')return['stock'];if(S.role==='emp')return[];if(S.role==='enc')return['enc:'+S.suc];if(S.role==='admin')return['admin'];if(S.role==='rrhh')return['rrhh'];if(S.role==='gerente')return['gerente'];return['duenos']}
 function misMensajes(){const ids=inboxIds();return D.msg.filter(m=>ids.includes(m.para))}
-function noLeidos(){return misMensajes().filter(m=>!m.leido).length}
+/* avisos del sistema sin leer con más de 15 días: pasan a "Archivados" (no se borran ni se marcan como leídos; si el aviso se repite, vuelve a aparecer como nuevo) */
+const MSG_ARCH_DIAS=15;
+function msgArch(m){return!!m&&!m.leido&&msgAuto(m)&&String(m.ts||'').slice(0,10)<sumDias(hoy(),-MSG_ARCH_DIAS)}
+function noLeidos(){return misMensajes().filter(m=>!m.leido&&!msgArch(m)).length}
 function remitente(){if(S.role==='compras')return'Compras';if(S.role==='stock')return'Control de stock';if(S.role==='mkt')return'Marketing';if(S.role==='mant')return'Mantenimiento';if(S.role==='calidad')return'Calidad';if(S.role==='mant')return'Mantenimiento';if(S.role==='emp')return S.nombre+' (empleado)';return S.role==='enc'?`${S.nombre} (${suc(S.suc).nombre} · ${S.turno})`:S.role==='admin'?'Administración':S.role==='rrhh'?'RRHH':S.role==='gerente'?'Gerente general':'Dueños'}
 function destNom(id){if(id==='emp:todos')return'Todos los empleados';if(id.startsWith('emp:'))return'Empleados · '+suc(id.slice(4)).nombre;if(id.startsWith('enc:'))return'Responsables · '+suc(id.slice(4)).nombre;return(AREAS.find(a=>a.id===id)||{nombre:id}).nombre}
 async function enviarMsg(para,texto,extra){const m={id:uid(),para,de:remitente(),deRole:S?S.role:'',...(S&&S.role==='enc'?{deSuc:S.suc}:{}),texto,ts:new Date().toISOString(),leido:false,auto:!(extra&&extra.manual),...(extra||{})};delete m.manual;await DB.set('msg:'+m.id,m);D.msg.unshift(m);return m}
@@ -1082,11 +1085,13 @@ function mensajesHTML(){
   let H=Object.values(hilos).map(L=>L.sort((x,y)=>x.ts===y.ts?(x.resp?1:0)-(y.resp?1:0):x.ts<y.ts?-1:1));
   const esConv=L=>L.some(m=>!msgAuto(m));
   const HC=H.filter(esConv),HA=H.filter(L=>!esConv(L));
-  const nlC=HC.reduce((t,L)=>t+L.filter(m=>rec(m)&&!m.leido).length,0),nlA=HA.reduce((t,L)=>t+L.filter(m=>rec(m)&&!m.leido).length,0);
+  const nlC=HC.reduce((t,L)=>t+L.filter(m=>rec(m)&&!m.leido&&!msgArch(m)).length,0),nlA=HA.reduce((t,L)=>t+L.filter(m=>rec(m)&&!m.leido&&!msgArch(m)).length,0),nArch=HA.reduce((t,L)=>t+L.filter(m=>rec(m)&&msgArch(m)).length,0);
+  if(MSGV==='arch'&&MSGTAB!=='avisos')MSGV='todos';
   let V0=MSGTAB==='avisos'?HA:HC;
   const q=MSGQ.trim().toLowerCase();
   if(q)V0=V0.filter(L=>L.some(m=>(m.texto+' '+m.de+' '+destNom(m.para)).toLowerCase().includes(q)));
-  if(MSGV==='nuevos')V0=V0.filter(L=>L.some(m=>rec(m)&&!m.leido));
+  if(MSGV==='nuevos')V0=V0.filter(L=>L.some(m=>rec(m)&&!m.leido&&!msgArch(m)));
+  if(MSGV==='arch')V0=V0.filter(L=>L.some(m=>rec(m)&&msgArch(m)));
   if(MSGV==='enviados'&&MSGTAB!=='avisos')V0=V0.filter(L=>L.some(msgEsMio));
   V0.sort((x,y)=>x[x.length-1].ts<y[y.length-1].ts?1:-1);
   const tot=V0.length,V=V0.slice(0,MSGN);
@@ -1094,7 +1099,7 @@ function mensajesHTML(){
   const corto=id=>destNom(id).replace('Responsables · ','');
   // agrupa las copias de un mismo envío (mismo grupo o misma respuesta a todos) en una sola burbuja
   const burbujas=L=>{const out=[],ix={};L.forEach(m=>{const g=m.grupo&&!m.resp?'g:'+m.grupo:m.rg?'r:'+m.rg:'m:'+m.id;if(ix[g]==null){ix[g]=out.length;out.push([])}out[ix[g]].push(m)});return out};
-  const item=B=>{const m=B[0],mio=B.some(msgEsMio),mias=B.filter(x=>rec(x)),nuevo=mias.some(x=>!x.leido);const para=[...new Set(B.map(x=>x.para))];
+  const item=B=>{const m=B[0],mio=B.some(msgEsMio),mias=B.filter(x=>rec(x)),nuevo=mias.some(x=>!x.leido&&!msgArch(x));const para=[...new Set(B.map(x=>x.para))];
     return`<div style="padding:8px 10px;margin-top:6px;border-radius:10px;background:${mio?'var(--bg)':'transparent'};border:1px solid var(--line);${mio?'margin-left:18px':'margin-right:18px'}"><div class="row"><b class="sm sp">${mio?'Vos':esc(m.de)}</b>${nuevo?'<span class="pill p-bad">Nuevo</span>':''}</div><div class="xs mut">Para: ${esc(para.map(corto).join(', '))}</div><div class="sm" style="white-space:pre-line;margin-top:3px">${esc(m.texto)}</div>${m.foto?`<div class="fotos" style="margin-top:6px">${fotoThumbs([m.foto])}</div>`:''}<div class="xs mut">${fHora(m.ts)}${mio&&S.role==='enc'&&m.de?' · '+esc(m.de):''}${B.length===1?' · '+esc(msgLeidoTxt(m)):''}</div>${nuevo?`<button class="btn sm o" style="margin-top:4px" onclick="msgLeidoVarios('${mias.map(x=>x.id).join(',')}')">Leído</button>`:''}</div>`};
   const hilo=L=>{const k=msgK(L[0]);const part=msgParticipantes(L).filter(p=>!ids.includes(p));const otro=[...L].reverse().find(m=>!msgEsMio(m)&&msgInboxDe(m)&&!ids.includes(msgInboxDe(m)));const solo=otro?msgInboxDe(otro):(part.length===1?part[0]:null);
     const B=burbujas(L);const conv=MSGTAB!=='avisos';
@@ -1114,8 +1119,8 @@ function mensajesHTML(){
   <div class="fld"><label class="f">Mensaje</label><textarea class="in" id="msg-txt" placeholder="Escribí el aviso o la consulta" oninput="MSGT=this.value">${esc(MSGT)}</textarea></div>
   <div class="row"><label class="upl">📷 Foto (opcional)<input type="file" accept="image/*" onchange="msgFoto(this)"></label><span class="sm mut">${MSGF.fotos.length?MSGF.fotos.length+' foto lista':''}</span><span class="sp"></span><button class="btn y" onclick="msgEnviar()">Enviar</button></div></div>
   <div class="card"><div class="seg" style="margin-bottom:10px">${[['conv','💬 Conversaciones'+(nlC?' ('+nlC+')':'')],['avisos','🔔 Avisos del sistema'+(nlA?' ('+nlA+')':'')]].map(([id,n])=>`<button class="${MSGTAB===id?'on':''}" onclick="MSGTAB='${id}';MSGN=15;MSGR=null;render()">${n}</button>`).join('')}</div>
-  <div class="row" style="flex-wrap:wrap;gap:8px"><p class="xs mut sp" style="margin:0">${MSGTAB==='avisos'?'Avisos automáticos del sistema (pedidos, vencimientos, autorizaciones, novedades). No hace falta responderlos.':S.role==='enc'?'Lo que mandaron y recibieron los responsables de la sucursal, de todos los turnos.':'Mensajes escritos por personas. Si un mensaje fue para varios, todos ven las respuestas.'}</p>${(MSGTAB==='avisos'?nlA:nlC)?`<button class="btn o sm" onclick="msgTodosLeidos('${MSGTAB}')">Marcar todos como leídos</button>`:''}</div>
-  <div class="seg" style="margin:10px 0">${(MSGTAB==='avisos'?[['todos','Todos'],['nuevos','Sin leer']]:[['todos','Todos'],['nuevos','Sin leer'],['enviados','Enviados']]).map(([id,n])=>`<button class="${MSGV===id?'on':''}" onclick="MSGV='${id}';MSGN=15;render()">${n}</button>`).join('')}</div>
+  <div class="row" style="flex-wrap:wrap;gap:8px"><p class="xs mut sp" style="margin:0">${MSGTAB==='avisos'?(MSGV==='arch'?'Avisos automáticos de hace más de '+MSG_ARCH_DIAS+' días que nadie marcó como leídos. Se guardan acá para consultarlos, pero ya no cuentan como sin leer. Si el aviso se repite, vuelve a aparecer arriba.':'Avisos automáticos del sistema (pedidos, vencimientos, autorizaciones, novedades). No hace falta responderlos. Los de más de '+MSG_ARCH_DIAS+' días sin leer pasan a Archivados.'):S.role==='enc'?'Lo que mandaron y recibieron los responsables de la sucursal, de todos los turnos.':'Mensajes escritos por personas. Si un mensaje fue para varios, todos ven las respuestas.'}</p>${(MSGTAB==='avisos'?nlA:nlC)?`<button class="btn o sm" onclick="msgTodosLeidos('${MSGTAB}')">Marcar todos como leídos</button>`:''}</div>
+  <div class="seg" style="margin:10px 0">${(MSGTAB==='avisos'?[['todos','Todos'],['nuevos','Sin leer'],...(nArch?[['arch','Archivados ('+nArch+')']]:[])]:[['todos','Todos'],['nuevos','Sin leer'],['enviados','Enviados']]).map(([id,n])=>`<button class="${MSGV===id?'on':''}" onclick="MSGV='${id}';MSGN=15;render()">${n}</button>`).join('')}</div>
   <input class="in" id="msg-q" placeholder="Buscar en los mensajes" value="${esc(MSGQ)}" onchange="MSGQ=this.value;MSGN=15;render()">
   ${V.length?V.map(hilo).join(''):`<div class="empty">${MSGTAB==='avisos'?'No hay avisos.':'No hay conversaciones.'}</div>`}
   ${tot>V.length?`<button class="btn o full" style="margin-top:10px" onclick="MSGN+=15;render()">Ver anteriores (${tot-V.length} más)</button>`:''}</div>`;
@@ -5988,7 +5993,7 @@ async function mesCerrar(m){
   const s=saldos(m);const ctas=CUENTAS_PAGO().filter(c=>Math.abs(s[c.id]||0)>=1);
   const vp=D.vou.filter(v=>v.estado==='pendiente'&&mesDe(v.fecha)===m);
   const vdSin=(D.vd||[]).filter(v=>v.estado==='enviada'&&(v.modo==='suc'||vdSalio(v))&&mesDe(v.fecha)===m),vdM=(D.vd||[]).filter(v=>v.estado==='confirmada'&&mesDe(v.fecha)===m),vdFc=vdM.reduce((t,v)=>t+vdFalta(v),0)+(D.vd||[]).filter(v=>v.estado==='entregada'&&mesDe(v.fecha)===m).reduce((t,v)=>t+vdFalta(v),0),vdFp=vdM.reduce((t,v)=>t+vdCompFaltaV(v),0);
-  const bloq=sinConf.length+vdSin.length;
+  const efNeg=(s.efectivo||0)<=-1;const bloq=sinConf.length+vdSin.length+(efNeg?1:0);
   modal('Cerrar '+mesNom(m),`
   ${sinConf.length?`<div class="al bad">Hay ${sinConf.length} cierre(s) de turno sin confirmar.</div>`:'<div class="al ok">Todos los cierres están confirmados.</div>'}
   ${(()=>{const L=D.liq[m];if(!L)return`<div class="al w">RRHH todavía no cargó la liquidación de sueldos de ${mesNom(m)}. Si los sueldos de este mes se pagan después de cerrarlo, van a quedar como gasto de otro mes.</div>`;if(L.estado==='borrador')return`<div class="al w">La liquidación de sueldos de ${mesNom(m)} todavía no se envió a Administración.</div>`;const pe=liqPendientes(L);return pe.length?`<div class="al w">Faltan pagar sueldos de ${mesNom(m)}: ${pe.length} empleado(s), ${money(pe.reduce((t,e)=>t+liqFalta(L,e),0))}. Pagalos antes de cerrar para que queden en este mes.</div>`:''})()}
@@ -5998,7 +6003,7 @@ async function mesCerrar(m){
   ${vp.length?`<div class="al i">${vp.length} voucher(s) por ${money(sum(vp))} quedan pendientes de cobro. No impiden el cierre.</div>`:''}
   ${vdSin.length?`<div class="al bad"><span>Hay ${vdSin.length} venta(s) por fuera entregada(s) en ${mesNom(m)} sin confirmar (N° ${vdSin.map(v=>v.nro).join(', ')}). Confirmalas antes de cerrar.</span></div>`:''}
   ${vdConcTxt(m)?`<div class="al i"><span>${vdConcTxt(m)}</span></div>`:''}
-  ${(s.efectivo||0)<=-1?`<div class="al bad">El efectivo del mes da negativo (${money(s.efectivo)}). Falta registrar de dónde salió la plata (pase desde otro mes o aporte desde la caja de ahorro) antes de cerrar.</div>`:''}
+  ${(s.efectivo||0)<=-1?`<div class="al bad"><b>No se puede cerrar: el efectivo del mes da negativo (${money(s.efectivo)}).</b> Falta registrar de dónde salió la plata (un gasto sin anotar, un pase desde otro mes o un aporte desde la caja de ahorro). Cuando el efectivo quede en cero o positivo, se habilita el cierre.</div>`:''}
   ${(s.efectivo||0)>=1?`<div class="al i">Al aprobar el cierre, los ${money(s.efectivo)} de efectivo de esta caja pasan a la caja de ahorro: juntá esos billetes con los de la caja de ahorro y volvé a contarla.</div>`:''}
   ${mesesAbiertos().some(x=>x>m)?`<div class="al i">Hay meses posteriores abiertos. Los bancos se controlan en ${mesNom(mesSaldo())}: si falta o sobra plata en un banco, aparece allá.</div>`:''}
   <h4>Plata real contra lo que debería haber</h4>${(()=>{const fil=CUENTAS_PAGO().map(c=>{const R=reparto(m,c.id);return{c,R}}).filter(x=>x.R.re||Math.abs(x.R.dh)>=1);
@@ -6013,7 +6018,7 @@ async function mesCerrar(m){
   <div class="al i">Al registrar, el pedido de cierre va a los dueños. Cuando lo aprueban, el saldo de cada caja pasa a la caja de ahorro de los dueños de esa cuenta y el mes queda cerrado.</div>
   <button class="btn y full" ${bloq?'disabled':''} onclick="mesCerrarOk('${m}')">Registrar y enviar a los dueños para aprobar</button>`);
 }
-async function mesCerrarOk(m){const s=saldos(m);const ret={};CUENTAS_PAGO().forEach(c=>{const v=s[c.id]||0;if(Math.abs(v)>=1)ret[c.id]=v});
+async function mesCerrarOk(m){const s=saldos(m);if((s.efectivo||0)<=-1)return toast('No se puede cerrar: el efectivo del mes da negativo ('+money(s.efectivo)+')',true);if((D.cie[m]||[]).some(c=>c.estado!=='confirmado'))return toast('Hay cierres de turno sin confirmar',true);const ret={};CUENTAS_PAGO().forEach(c=>{const v=s[c.id]||0;if(Math.abs(v)>=1)ret[c.id]=v});
   await safe(async()=>{await asegurarMes(m);const info=mesInfo(m);info.estado='pendiente';info.pedido={ts:new Date().toISOString(),retiros:ret,por:'Administración'};await DB.set('mes:'+m,info);
     await enviarMsg('duenos',`Administración pidió cerrar ${mesNom(m)}. Retiro final ${money(Object.values(ret).reduce((a,b)=>a+b,0))}. Aprobalo en Resumen.`)},'Pedido de cierre enviado a los dueños');closeModal();render()}
 async function ajusteDif(m,cta,dif){
@@ -7333,5 +7338,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-11g -->
+<!-- version 2026-12-12a -->
 </html>
