@@ -5669,11 +5669,13 @@ function mpOps(){const A=((MPX.rep&&MPX.rep.filas)||[]).filter(x=>x.tipo!=='tota
     A.push({k,id:String(x.id),fecha:t.slice(0,10),hora:t.slice(11,16),monto:Math.round(n(x.monto)*deb*100)/100,tipo:'payment',rec:true,nom:mpNombre({id:x.id,descripcion:'payment'})})});
   return A}
 function mpMovs(desde,hasta){const L=[];Object.entries(D.mov).forEach(([m,a])=>(a||[]).forEach(x=>{if(x.cuenta==='mp'&&MP_TSAL.includes(x.tipo)&&x.fecha>=desde&&x.fecha<=hasta)L.push({x,m,real:Math.round(n(x.monto)*(1+n(x.pctDeb)/100)*100)/100})}));
-  D.pre.forEach(p=>{if(p.sentido==='dado'&&p.cuenta==='mp'&&p.fecha>=desde&&p.fecha<=hasta)L.push({x:{...p,proveedor:'Préstamo a '+p.negocio,concepto:p.detalle||''},m:p.mes,real:Math.round(n(p.monto)*(1+n(p.pctDeb)/100)*100)/100,pre:true})});return L}
+  D.pre.forEach(p=>{if(p.sentido==='dado'&&p.cuenta==='mp'&&p.fecha>=desde&&p.fecha<=hasta)L.push({x:{...p,proveedor:'Préstamo a '+p.negocio,concepto:p.detalle||''},m:p.mes,real:Math.round(n(p.monto)*(1+n(p.pctDeb)/100)*100)/100,pre:true})});
+  /* lo que salió de Mercado Pago desde la caja de ahorro (préstamos, gastos, cheques, activos); no los aportes a la caja del mes, que no salen de la cuenta */
+  (D.aho||[]).forEach(a=>{if(a.cuenta==='mp'&&a.tipo==='egreso'&&!a.movId&&!a.dvn&&a.fecha>=desde&&a.fecha<=hasta)L.push({x:{...a,proveedor:a.concepto||'Caja de ahorro',concepto:a.detalle||'',aho:true},m:'aho',real:Math.round((n(a.monto)+n(a.imp))*100)/100,aho:true})});return L}
 function mpMismoProv(ps){const w=p=>new Set(nzA(String(p||'')).split(/[^a-z0-9]+/).filter(x=>x.length>=4));const ws=ps.map(w);return[...ws[0]].some(x=>ws.every(z=>z.has(x)))}
 function mpCruce(){
   const movsAll=Object.values(D.mov).reduce((a,x)=>a+(x||[]).length,0),tsMax=Object.values(D.mov).flat().reduce((a,x)=>x&&x.ts>a?x.ts:a,'');
-  const key=MPX.arch+'|'+movsAll+'|'+tsMax+'|'+D.pre.length+'|'+JSON.stringify(MPX.links).length;
+  const key=MPX.arch+'|'+movsAll+'|'+tsMax+'|'+D.pre.length+'|'+(D.aho||[]).length+'|'+JSON.stringify(MPX.links).length;
   if(MPX.cache&&MPX.cache.key===key)return MPX.cache.r;
   const ops=mpOps();if(!ops.length){const r={ops:[],sobran:[]};MPX.cache={key,r};return r}
   const fs=ops.map(o=>o.fecha).sort(),desde=fs[0],hasta=fs[fs.length-1];
@@ -5681,12 +5683,22 @@ function mpCruce(){
   ops.forEach(o=>{o.movs=[];o.auto=false;const lk=MPX.links[o.k];o.estado=lk&&lk.estado==='nogasto'?'nogasto':'falta';o.lk=lk||null;
     movs.forEach((v,i)=>{if(!usado.has(i)&&v.x.mpOp===o.k){o.movs.push(v);usado.add(i)}})});
   ops.filter(o=>o.estado==='falta'&&!o.movs.length).sort((a,b)=>b.monto-a.monto).forEach(o=>{
-    const c=movs.map((v,i)=>[v,i]).filter(([v,i])=>!usado.has(i)&&!v.x.mpOp&&v.x.fecha>=mpDia(o.fecha,-5)&&v.x.fecha<=mpDia(o.fecha,1)&&v.real<=o.monto+3).sort((a,b)=>b[0].real-a[0].real);
-    let hit=null;for(const[v,i]of c)if(Math.abs(v.real-o.monto)<=2){hit=[i];break}
+    let hit=null;
+    /* primero con lo de la caja del mes (como siempre); si no cierra, también con lo de la caja de ahorro */
+    for(const conAho of [false,true]){if(hit)break;
+    const c=movs.map((v,i)=>[v,i]).filter(([v,i])=>!usado.has(i)&&!v.x.mpOp&&(conAho||!v.aho)&&v.x.fecha>=mpDia(o.fecha,-5)&&v.x.fecha<=mpDia(o.fecha,1)&&v.real<=o.monto+3).sort((a,b)=>b[0].real-a[0].real);
+    for(const[v,i]of c)if(Math.abs(v.real-o.monto)<=2){hit=[i];break}
     if(!hit&&c.length>1&&c.length<=40){const N=c.length;let it=0;for(let q=2;q<=5&&!hit;q++){const idx=[];const tol=1+q;
       const rec=(st,s)=>{if(++it>300000)return false;if(idx.length===q)return Math.abs(s-o.monto)<=tol&&mpMismoProv(idx.map(j=>c[j][0].x.proveedor));for(let j=st;j<N;j++){if(s+c[j][0].real>o.monto+tol)continue;idx.push(j);if(rec(j+1,s+c[j][0].real))return true;idx.pop()}return false};
-      if(rec(0,0))hit=idx.map(j=>c[j][1])}}
+      if(rec(0,0))hit=idx.map(j=>c[j][1])}}}
     if(hit){hit.forEach(i=>{usado.add(i);o.movs.push(movs[i])});o.auto=true}});
+  /* un solo registro que en Mercado Pago salió en varias operaciones (ej.: un préstamo de 2.000.000 pagado en 2 transferencias de 1.000.000) */
+  movs.forEach((v,i)=>{if(usado.has(i)||v.x.mpOp)return;
+    const c=ops.filter(o=>o.estado==='falta'&&!o.movs.length&&v.x.fecha>=mpDia(o.fecha,-5)&&v.x.fecha<=mpDia(o.fecha,1)&&o.monto<v.real+3);if(c.length<2||c.length>20)return;
+    let hit=null;for(let q=2;q<=4&&!hit;q++){const idx=[],tol=1+q;
+      const rec=(st,s)=>{if(idx.length===q){if(Math.abs(s-v.real)>tol)return false;const ns=idx.map(j=>c[j].nom||'');return ns.every(x=>x===ns[0])};for(let j=st;j<c.length;j++){if(s+c[j].monto>v.real+tol)continue;idx.push(j);if(rec(j+1,s+c[j].monto))return true;idx.pop()}return false};
+      if(rec(0,0))hit=idx.map(j=>c[j])}
+    if(hit){usado.add(i);hit.forEach(o=>{o.movs.push({...v,real:o.monto,parte:hit.length});o.auto=true})}});
   ops.forEach(o=>{if(o.estado==='nogasto')return;const s=o.movs.reduce((a,v)=>a+v.real,0);o.anotado=Math.round(s*100)/100;o.falta=Math.round((o.monto-s)*100)/100;o.estado=o.movs.length&&Math.abs(o.falta)<=2+o.movs.length?'ok':'falta'});
   const fin=(MPX.rep&&MPX.rep.creado?new Date(mpTs(MPX.rep.creado)-3*3600e3).toISOString().slice(0,10):'')||hasta;const sobran=movs.filter((v,i)=>!usado.has(i)&&v.x.fecha>=desde&&v.x.fecha<mpDia(fin,-1));
   const r={ops:ops.sort((a,b)=>(a.fecha+a.hora)<(b.fecha+b.hora)?1:-1),sobran};MPX.cache={key,r};return r}
@@ -7390,5 +7402,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-12a -->
+<!-- version 2026-12-16a -->
 </html>
