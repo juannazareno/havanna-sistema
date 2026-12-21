@@ -5687,20 +5687,28 @@ function mpCruce(){
   ops.forEach(o=>{o.movs=[];o.auto=false;const lk=MPX.links[o.k];o.estado=lk&&lk.estado==='nogasto'?'nogasto':'falta';o.lk=lk||null;
     movs.forEach((v,i)=>{if(!usado.has(i)&&v.x.mpOp===o.k){o.movs.push(v);usado.add(i)}})});
   ops.filter(o=>o.estado==='falta'&&!o.movs.length).sort((a,b)=>b.monto-a.monto).forEach(o=>{
-    let hit=null;
+    let hit=null,sinImp=false;
     /* primero con lo de la caja del mes (como siempre); si no cierra, también con lo de la caja de ahorro */
     for(const conAho of [false,true]){if(hit)break;
-    const c=movs.map((v,i)=>[v,i]).filter(([v,i])=>!usado.has(i)&&!v.x.mpOp&&(conAho||!v.aho)&&v.x.fecha>=mpDia(o.fecha,-5)&&v.x.fecha<=mpDia(o.fecha,1)&&v.real<=o.monto+3).sort((a,b)=>b[0].real-a[0].real);
-    for(const[v,i]of c)if(Math.abs(v.real-o.monto)<=2){hit=[i];break}
-    if(!hit&&c.length>1&&c.length<=40){const N=c.length;let it=0;for(let q=2;q<=5&&!hit;q++){const idx=[];const tol=1+q;
-      const rec=(st,s)=>{if(++it>300000)return false;if(idx.length===q)return Math.abs(s-o.monto)<=tol&&mpMismoProv(idx.map(j=>c[j][0].x.proveedor));for(let j=st;j<N;j++){if(s+c[j][0].real>o.monto+tol)continue;idx.push(j);if(rec(j+1,s+c[j][0].real))return true;idx.pop()}return false};
-      if(rec(0,0))hit=idx.map(j=>c[j][1])}}}
-    if(hit){hit.forEach(i=>{usado.add(i);o.movs.push(movs[i])});o.auto=true}});
+    const c=movs.map((v,i)=>[v,i]).filter(([v,i])=>!usado.has(i)&&!v.x.mpOp&&(conAho||!v.aho)&&v.x.fecha>=mpDia(o.fecha,-5)&&v.x.fecha<=mpDia(o.fecha,1)&&Math.min(v.real,n(v.x.monto))<=o.monto+3).sort((a,b)=>b[0].real-a[0].real);
+    /* uno contra uno: si hay varios del mismo monto, el de fecha más cercana (así no se cruzan corridos) */
+    const dd=v=>Math.abs((new Date(v.x.fecha)-new Date(o.fecha))/864e5);
+    const ex=c.filter(([v])=>Math.abs(v.real-o.monto)<=2).sort((a,b)=>dd(a[0])-dd(b[0])||(a[0].x.fecha<b[0].x.fecha?-1:1));
+    if(ex.length)hit=[ex[0][1]];
+    /* se anotó con el 0,6% y Mercado Pago no lo cobró en ese pago (ej.: pagos a ARCA): cruza por el monto sin impuesto */
+    if(!hit){const sb=c.filter(([v])=>v.real!==n(v.x.monto)&&Math.abs(n(v.x.monto)-o.monto)<=2).sort((a,b)=>dd(a[0])-dd(b[0]));if(sb.length){hit=[sb[0][1]];sinImp=true}}
+    const sub=cc=>{if(cc.length<2||cc.length>40)return null;const N=cc.length;let it=0,r=null;for(let q=2;q<=5&&!r;q++){const idx=[];const tol=1+q;
+      const rec=(st,s)=>{if(++it>300000)return false;if(idx.length===q)return Math.abs(s-o.monto)<=tol&&mpMismoProv(idx.map(j=>cc[j][0].x.proveedor));for(let j=st;j<N;j++){if(s+cc[j][0].real>o.monto+tol)continue;idx.push(j);if(rec(j+1,s+cc[j][0].real))return true;idx.pop()}return false};
+      if(rec(0,0))r=idx.map(j=>cc[j][1])}return r};
+    if(!hit)hit=sub(c);
+    /* muchos registros en esos días: se busca dentro de cada proveedor (ej.: 3 facturas de Axion pagadas en una transferencia) */
+    if(!hit&&c.length>40){const g={};c.forEach(e=>{const k=nzA(String(e[0].x.proveedor||'')).trim();(g[k]=g[k]||[]).push(e)});for(const k in g){if(hit)break;if(k)hit=sub(g[k])}}}
+    if(hit){hit.forEach(i=>{usado.add(i);o.movs.push(sinImp?{...movs[i],real:o.monto,sinImp:true}:movs[i])});o.auto=true}});
   /* un solo registro que en Mercado Pago salió en varias operaciones (ej.: un préstamo de 2.000.000 pagado en 2 transferencias de 1.000.000) */
   movs.forEach((v,i)=>{if(usado.has(i)||v.x.mpOp)return;
     const c=ops.filter(o=>o.estado==='falta'&&!o.movs.length&&v.x.fecha>=mpDia(o.fecha,-5)&&v.x.fecha<=mpDia(o.fecha,1)&&o.monto<v.real+3);if(c.length<2||c.length>20)return;
     let hit=null;for(let q=2;q<=4&&!hit;q++){const idx=[],tol=1+q;
-      const rec=(st,s)=>{if(idx.length===q){if(Math.abs(s-v.real)>tol)return false;const ns=idx.map(j=>c[j].nom||'');return ns.every(x=>x===ns[0])};for(let j=st;j<c.length;j++){if(s+c[j].monto>v.real+tol)continue;idx.push(j);if(rec(j+1,s+c[j].monto))return true;idx.pop()}return false};
+      const rec=(st,s)=>{if(idx.length===q){if(Math.abs(s-v.real)>tol)return false;const ns=idx.map(j=>(c[j].nom||'')+'|'+c[j].fecha);return ns.every(x=>x===ns[0])};for(let j=st;j<c.length;j++){if(s+c[j].monto>v.real+tol)continue;idx.push(j);if(rec(j+1,s+c[j].monto))return true;idx.pop()}return false};
       if(rec(0,0))hit=idx.map(j=>c[j])}
     if(hit){usado.add(i);hit.forEach(o=>{o.movs.push({...v,real:o.monto,parte:hit.length});o.auto=true})}});
   ops.forEach(o=>{if(o.estado==='nogasto')return;const s=o.movs.reduce((a,v)=>a+v.real,0);o.anotado=Math.round(s*100)/100;o.falta=Math.round((o.monto-s)*100)/100;o.estado=o.movs.length&&Math.abs(o.falta)<=2+o.movs.length?'ok':'falta'});
@@ -7406,5 +7414,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-18a -->
+<!-- version 2026-12-21a -->
 </html>
