@@ -5656,7 +5656,7 @@ async function mpRecientes(){
   if(!MPX.rep)return;
   try{const f=(MPX.rep.filas||[]).filter(x=>x.fecha&&x.tipo!=='total');const u=f.length?f[f.length-1].fecha.slice(0,10):hoy();
     const mv=await mpF({accion:'movimientos',desde:mpDia(u,-1),hasta:hoy()});
-    const L=(mv.movimientos||[]).filter(x=>x.sentido==='sale'&&x.estado==='approved');
+    const L=(mv.movimientos||[]).filter(x=>x.sentido==='sale'&&x.estado==='approved'&&x.operacion!=='account_fund'); /* account_fund = plata que entra a la cuenta (ej.: transferencia de un cliente desde su banco): no es una salida */
     const nuevos=[];L.forEach(x=>{const k=String(x.id);const prev=MPX.nom[k];MPX.nom[k]={d:String(x.descripcion||'').trim(),op:x.operacion||'',dest:x.destino||null,quien:prev?prev.quien:''};if(x.destino&&x.operacion==='money_transfer'&&!(prev&&prev.quien))nuevos.push(x.destino)});
     const ids=[...new Set(nuevos)].slice(0,40);
     if(ids.length){try{const us=await mpF({accion:'usuarios',ids});Object.values(MPX.nom).forEach(v=>{if(v.dest&&us.usuarios&&us.usuarios[String(v.dest)])v.quien=us.usuarios[String(v.dest)]})}catch(e){console.error(e)}}
@@ -5668,6 +5668,9 @@ function mpNombre(x){const i=MPX.nom[String(x.id)]||null,d=i&&!/^(varios|bank tr
   return MP_NOM[x.descripcion]||x.descripcion}
 function mpQuien(o){const i=MPX.nom[o.id];if(i&&i.quien)return i.quien;return i&&!/^(varios|bank transfer|payment - scheduled)?$/i.test(i.d)?i.d:''}
 function mpOps(){const A=((MPX.rep&&MPX.rep.filas)||[]).filter(x=>x.tipo!=='total'&&x.tipo!=='initial_available_balance'&&n(x.sale)>0&&!/^reserve/.test(x.descripcion)&&x.fecha&&x.fecha.slice(0,10)>=MP_DESDE).map(x=>({k:String(x.id)+'-'+x.descripcion,id:String(x.id),fecha:x.fecha.slice(0,10),hora:x.fecha.slice(11,16),monto:n(x.sale),tipo:x.descripcion,nom:mpNombre(x)}));
+  /* devolución de un cobro: si en la misma operación entró un pago (venta) igual o mayor, es una venta anulada y no un gasto */
+  const F=(MPX.rep&&MPX.rep.filas)||[],cob={};F.forEach(x=>{if(x.descripcion==='payment'&&n(x.entra)>0)cob[String(x.id)]=(cob[String(x.id)]||0)+n(x.entra)});
+  for(let i=A.length-1;i>=0;i--){const o=A[i];if(o.tipo==='refund'&&cob[o.id]&&cob[o.id]+0.01>=o.monto)A.splice(i,1)}
   const ya=new Set(A.map(o=>o.k)),deb=1+n(ADM.debitoPagos)/100;
   (MPX.rec||[]).forEach(x=>{const k=String(x.id)+'-payment';if(ya.has(k))return;const t=x.fecha?new Date(new Date(x.fecha).getTime()-3*3600e3).toISOString():'';if(!t||t.slice(0,10)<MP_DESDE)return;
     A.push({k,id:String(x.id),fecha:t.slice(0,10),hora:t.slice(11,16),monto:Math.round(n(x.monto)*deb*100)/100,tipo:'payment',rec:true,nom:mpNombre({id:x.id,descripcion:'payment'})})});
@@ -7414,5 +7417,5 @@ const TAB_INI={enc:'inicio',admin:'cierres',rrhh:'novedades',compras:'abast',cal
 })();
 </script>
 </body>
-<!-- version 2026-12-21a -->
+<!-- version 2026-12-22a -->
 </html>
